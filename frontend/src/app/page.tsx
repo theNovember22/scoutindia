@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, FileUp, ShieldCheck, Sparkles } from "lucide-react";
@@ -8,22 +8,12 @@ import { api } from "@/lib/api";
 import type { EducationInfo } from "@/lib/types";
 import { AuthHeaderControls } from "@/components/AuthHeaderControls";
 import { ChipEditor } from "@/components/ChipEditor";
-import { ClerkAuthBridge, type ClerkUserState } from "@/components/ClerkAuthBridge";
 import { EducationSection, hasEducationErrors } from "@/components/EducationSection";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 
 export default function LandingPage() {
   const router = useRouter();
-  const { profile, setProfile, health, notify, loadSampleProfile } = useWorkspace();
-
-  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
-  const [authState, setAuthState] = useState<ClerkUserState>({
-    isLoaded: !clerkEnabled,
-    isSignedIn: !clerkEnabled,
-    email: null,
-    fullName: null,
-    openSignIn: () => {},
-  });
+  const { clerkEnabled, authUser: authState, profile, setProfile, health, notify, loadSampleProfile } = useWorkspace();
 
   const [mode, setMode] = useState<"upload" | "manual">("upload");
   const [manualName, setManualName] = useState("");
@@ -34,10 +24,6 @@ export default function LandingPage() {
   const [manualInterests, setManualInterests] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const handleAuthChange = useCallback((next: ClerkUserState) => {
-    setAuthState(next);
-  }, []);
 
   useEffect(() => {
     if (authState.isSignedIn) {
@@ -113,7 +99,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col">
-      {clerkEnabled && <ClerkAuthBridge onChange={handleAuthChange} />}
       <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">

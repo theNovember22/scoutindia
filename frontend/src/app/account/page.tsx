@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Compass, Download, Play, Save, Trash2 } from "lucide-react";
+import { Compass, Download, LogOut, Play, Save, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { startIntroduction, startWalkthrough } from "@/lib/tours";
 import { AppShell } from "@/components/AppShell";
@@ -11,7 +11,7 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 
 export default function AccountPage() {
   const router = useRouter();
-  const { profile, setProfile, settings, setSettings, setOutreach, setMeetings, notify } = useWorkspace();
+  const { clerkEnabled, authUser, profile, setProfile, settings, setSettings, setOutreach, setMeetings, notify } = useWorkspace();
 
   const [displayName, setDisplayName] = useState("");
   const [testEmail, setTestEmail] = useState("");
@@ -144,9 +144,28 @@ export default function AccountPage() {
           {/* Main Settings Sections */}
           <form onSubmit={handleSave} className="md:col-span-9 space-y-6">
             <section id="general" className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
                 <h2 className="text-sm font-semibold">General</h2>
-                <span className="text-[11px] text-[var(--text-muted)]">Local profile</span>
+                {clerkEnabled && authUser.isSignedIn ? (
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[11px] text-[var(--accent)] font-medium">
+                      Signed in as {authUser.email || authUser.fullName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await authUser.signOut();
+                        notify("Signed out");
+                        router.push("/");
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] border border-[var(--border)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                    >
+                      <LogOut className="w-3 h-3" /> Sign out
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-[var(--text-muted)]">Local profile</span>
+                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

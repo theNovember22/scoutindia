@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "@/lib/api";
+import { ClerkAuthBridge, type ClerkUserState } from "@/components/ClerkAuthBridge";
 import type {
   HealthStatus,
   MatchItem,
@@ -19,6 +20,8 @@ import type {
 } from "@/lib/types";
 
 interface WorkspaceContextValue {
+  clerkEnabled: boolean;
+  authUser: ClerkUserState;
   profile: Profile | null;
   setProfile: (p: Profile | null) => void;
   settings: UserSettings | null;
@@ -47,6 +50,17 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 const PROFILE_STORAGE_KEY = "scoutindia_profile_v2";
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  const [authUser, setAuthUser] = useState<ClerkUserState>({
+    isLoaded: !clerkEnabled,
+    isSignedIn: !clerkEnabled,
+    email: null,
+    fullName: null,
+    imageUrl: null,
+    openSignIn: () => {},
+    signOut: async () => {},
+  });
+
   const [profile, setProfileState] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [matches, setMatches] = useState<MatchItem[]>([]);
@@ -142,6 +156,24 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [profile]
   );
 
+  const handleAuthChange = useCallback((next: ClerkUserState) => {
+    setAuthUser(next);
+  }, []);
+
+  // Sync Clerk user identity into active profile when signed in
+  useEffect(() => {
+    if (!authUser.isSignedIn || !profile) return;
+    const needsName = authUser.fullName && (!profile.name || profile.name === "Candidate");
+    const needsEmail = authUser.email && !profile.email;
+    if (needsName || needsEmail) {
+      setProfile({
+        ...profile,
+        name: needsName && authUser.fullName ? authUser.fullName : profile.name,
+        email: needsEmail && authUser.email ? authUser.email : profile.email,
+      });
+    }
+  }, [authUser.isSignedIn, authUser.fullName, authUser.email, profile, setProfile]);
+
   useEffect(() => {
     if (!profile) return;
     refreshMatches(profile);
@@ -160,6 +192,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   return (
     <WorkspaceContext.Provider
       value={{
+        clerkEnabled,
+        authUser,
         profile,
         setProfile,
         settings,
@@ -183,6 +217,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         loadSampleProfile,
       }}
     >
+      {clerkEnabled && <ClerkAuthBridge onChange={handleAuthChange} />}
       {children}
     </WorkspaceContext.Provider>
   );

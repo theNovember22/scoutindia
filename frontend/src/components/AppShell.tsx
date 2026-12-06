@@ -21,7 +21,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { AuthHeaderControls } from "@/components/AuthHeaderControls";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 
 const NAV_ITEMS = [
@@ -36,14 +35,12 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, health, dark, toggleDark, toast, notify, outreach } = useWorkspace();
+  const { clerkEnabled, authUser, profile, health, dark, toggleDark, toast, notify, outreach } = useWorkspace();
 
   const [collapsed, setCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [feedbackKind, setFeedbackKind] = useState<"bug" | "feedback" | null>(null);
   const [feedbackText, setFeedbackText] = useState("");
-
-  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
   useEffect(() => {
     const saved = localStorage.getItem("scoutindia_sidebar_collapsed");
@@ -103,7 +100,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [router]);
 
-  const displayName = (profile?.name || "Battula Bhargav").replace(/[\s\-–—]+$/, "");
+  const displayName = (
+    (authUser.isSignedIn ? authUser.fullName : null) ||
+    profile?.name ||
+    "Guest User"
+  ).replace(/[\s\-–—]+$/, "");
   const totalContacts = health?.people_count ?? 1158;
 
   return (
@@ -179,22 +180,51 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Bottom Sidebar Controls */}
         <div className="p-3 border-t border-[var(--border)] space-y-2">
-          <Link
-            href="/account"
-            className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--surface-muted)] transition ${
-              pathname === "/account" ? "bg-[var(--surface-muted)]" : ""
-            }`}
-          >
-            <div className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center text-xs font-semibold shrink-0">
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold truncate">{displayName}</p>
-                <p className="text-[11px] text-[var(--text-muted)]">My account</p>
+          {clerkEnabled && !authUser.isSignedIn ? (
+            <button
+              type="button"
+              onClick={() => authUser.openSignIn()}
+              className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--surface-muted)] transition text-left cursor-pointer"
+            >
+              <div className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center text-xs font-semibold shrink-0">
+                ?
               </div>
-            )}
-          </Link>
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold truncate">Sign in / Register</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">Sync your account</p>
+                </div>
+              )}
+            </button>
+          ) : (
+            <Link
+              href="/account"
+              className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--surface-muted)] transition ${
+                pathname === "/account" ? "bg-[var(--surface-muted)]" : ""
+              }`}
+            >
+              {authUser.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={authUser.imageUrl}
+                  alt={displayName}
+                  className="w-7 h-7 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center text-xs font-semibold shrink-0">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold truncate">{displayName}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                    {authUser.email || "My account"}
+                  </p>
+                </div>
+              )}
+            </Link>
+          )}
 
           <div className={`flex items-center ${collapsed ? "flex-col gap-1" : "justify-between px-1"}`}>
             <button
@@ -254,11 +284,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <MessageSquarePlus className="w-4 h-4" />
             </button>
           </div>
-          {!collapsed && (
-            <div className="px-1 pt-1">
-              <AuthHeaderControls clerkEnabled={clerkEnabled} />
-            </div>
-          )}
         </div>
       </aside>
 

@@ -8,7 +8,9 @@ export interface ClerkUserState {
   isSignedIn: boolean;
   email: string | null;
   fullName: string | null;
+  imageUrl: string | null;
   openSignIn: () => void;
+  signOut: () => Promise<void>;
 }
 
 export function ClerkAuthBridge({
@@ -17,7 +19,7 @@ export function ClerkAuthBridge({
   onChange: (state: ClerkUserState) => void;
 }) {
   const { isLoaded, isSignedIn, user } = useUser();
-  const { openSignIn } = useClerk();
+  const { openSignIn, signOut } = useClerk();
 
   useEffect(() => {
     onChange({
@@ -25,9 +27,13 @@ export function ClerkAuthBridge({
       isSignedIn: Boolean(isSignedIn),
       email: user?.primaryEmailAddress?.emailAddress || null,
       fullName: user?.fullName || user?.firstName || null,
+      imageUrl: user?.imageUrl || null,
       openSignIn: () => openSignIn(),
+      signOut: async () => {
+        await signOut();
+      },
     });
-  }, [isLoaded, isSignedIn, user, openSignIn, onChange]);
+  }, [isLoaded, isSignedIn, user, openSignIn, signOut, onChange]);
 
   return null;
 }
