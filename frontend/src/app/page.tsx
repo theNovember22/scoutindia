@@ -156,7 +156,7 @@ export default function HomePage() {
     try {
       const m = await api.getMatchesStateless(prof, {
         include_synthetic: true,
-        limit: 150,
+        limit: 200,
       });
       setMatches(m);
       try {
