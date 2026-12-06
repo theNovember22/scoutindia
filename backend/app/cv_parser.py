@@ -23,6 +23,7 @@ SKILLS_TAXONOMY: list[str] = [
 EDUCATION_PATTERNS: list[str] = [
     "IIT Bombay", "IIT Delhi", "IIT Madras", "IIT Kanpur", "IIT Kharagpur",
     "IIT Roorkee", "IIT Guwahati", "IIT Hyderabad", "IIT BHU", "IIT Jodhpur",
+    "NIT Goa", "National Institute of Technology Goa",
     "NIT Surathkal", "NIT Trichy", "NIT Warangal", "NIT Calicut", "NIT Rourkela", "NIT Bhopal",
     "BITS Pilani", "IIIT Hyderabad", "IIIT Bangalore", "IIIT Allahabad",
     "IIM Ahmedabad", "IIM Bangalore", "IIM Calcutta", "IIM Lucknow", "ISB Hyderabad",
@@ -34,7 +35,7 @@ COMPANY_PATTERNS: list[str] = [
     "Google", "Microsoft", "Amazon", "Meta", "Flipkart", "Swiggy", "Zomato",
     "Razorpay", "Zerodha", "Postman", "Freshworks", "Zoho", "PhonePe", "CRED",
     "Meesho", "Groww", "InMobi", "Delhivery", "Uber", "Atlassian", "Adobe",
-    "Oracle", "Cisco", "Qualcomm", "Intel", "McKinsey", "Bain", "BCG",
+    "Oracle", "Cisco", "Qualcomm", "Intel", "McKinsey", "Bain", "BCG", "Infosys",
     "Microsoft Research", "AI4Bharat", "Hasura", "Appsmith", "ClearTax",
 ]
 
@@ -213,9 +214,17 @@ def _extract_college(chunk: str) -> Optional[str]:
     for seg in re.split(r"[|\n]", chunk):
         s = seg.strip()
         if re.search(r"\b(university|institute|college|school|academy|iit|nit|iiit|bits|iim)\b", s, re.IGNORECASE):
-            # Strip trailing year ranges, GPA, or parentheses
+            # Strip leading degree/branch prefix (e.g. "B.Tech. CH ", "M.Tech. CSE ")
+            s = re.sub(
+                r"^(?:b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?|m\.?\s*e\.?|b\.?\s*sc|m\.?\s*sc|mba|bca|mca)\b\.?\s*(?:in\s+)?(?:[A-Z]{2,5}\b\.?\s*)?",
+                "",
+                s,
+                flags=re.IGNORECASE,
+            ).strip()
+            # Strip trailing year ranges, GPA, or decimal numbers (e.g. "8.99")
             s = re.sub(r"\(?\s*(?:199\d|20[0-3]\d).*$", "", s).strip(" ,-|–—")
             s = re.sub(r"\b(?:cgpa|gpa|percentage)\b.*$", "", s, flags=re.IGNORECASE).strip(" ,-|–—")
+            s = re.sub(r"\s+\d{1,2}\.\d{1,2}$", "", s).strip(" ,-|–—")
             if 3 <= len(s) <= 140:
                 return s
     return None
@@ -224,16 +233,22 @@ def _extract_college(chunk: str) -> Optional[str]:
 def _extract_branch(chunk: str) -> Optional[str]:
     matched = _match_terms(chunk, BRANCH_PATTERNS)
     if matched:
-        # Prefer the longest/most specific match
         return max(matched, key=len)
+    if re.search(r"\bCSE\b", chunk):
+        return "Computer Science & Engineering"
+    if re.search(r"\bECE\b", chunk):
+        return "Electronics & Communication"
+    if re.search(r"\bEEE\b", chunk):
+        return "Electrical Engineering"
+    if re.search(r"\b(?:CH|CHE)\b", chunk):
+        return "Chemical Engineering"
     m = re.search(
-        r"(?:b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?|m\.?\s*s\.?|b\.?\s*sc|m\.?\s*sc|bachelor|master)[^,\n]*?\s+(?:in|of|-)\s+([A-Za-z &/]{3,60})",
+        r"(?:b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?|m\.?\s*s\.?|b\.?\s*sc|m\.?\s*sc|bachelor|master)[^,\n]*?\s+(?:in|-)\s+([A-Za-z &/]{3,60})",
         chunk,
         re.IGNORECASE,
     )
     if m:
         candidate = re.sub(r"\(?\s*(?:199\d|20[0-3]\d).*$", "", m.group(1)).strip(" ,.-()")
-        # Stop before known college keywords
         candidate = re.split(r"\b(?:from|at|iit|nit|iiit|university|institute|college)\b", candidate, flags=re.IGNORECASE)[0].strip(" ,.-")
         if 3 <= len(candidate) <= 80:
             return candidate
