@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import Column, DateTime, String, Text, create_engine
+from sqlalchemy import Boolean, Column, Integer, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import settings
@@ -46,8 +46,50 @@ class OutreachRow(Base):
     subject = Column(String(240), nullable=True)
     body = Column(Text, nullable=True)
     notes = Column(Text, nullable=False, default="")
+    followup_date = Column(String(32), nullable=True)
     created_at = Column(String(64), nullable=False)
     updated_at = Column(String(64), nullable=False)
+
+
+class UserSettingsRow(Base):
+    __tablename__ = "user_settings"
+
+    profile_id = Column(String(64), primary_key=True)
+    display_name = Column(String(120), nullable=True)
+    test_email = Column(String(160), nullable=True)
+    school_short_name = Column(String(80), nullable=True)
+    affiliations_enabled = Column(Boolean, nullable=False, default=False)
+    signature = Column(Text, nullable=False, default="")
+    daily_batch_size = Column(Integer, nullable=False, default=10)
+    default_tone = Column(String(32), nullable=False, default="warm")
+    followup_days = Column(Integer, nullable=False, default=4)
+    updated_at = Column(String(64), nullable=False)
+
+
+class MeetingRow(Base):
+    __tablename__ = "meetings"
+
+    id = Column(String(64), primary_key=True)
+    profile_id = Column(String(64), nullable=False, index=True)
+    person_id = Column(String(120), nullable=False, index=True)
+    person_name = Column(String(160), nullable=False)
+    company_name = Column(String(160), nullable=False)
+    date = Column(String(20), nullable=False)
+    time = Column(String(20), nullable=False)
+    meeting_link = Column(String(300), nullable=True)
+    notes = Column(Text, nullable=False, default="")
+    created_at = Column(String(64), nullable=False)
+    updated_at = Column(String(64), nullable=False)
+
+
+class BatchItemRow(Base):
+    __tablename__ = "batch_items"
+
+    id = Column(String(64), primary_key=True)
+    profile_id = Column(String(64), nullable=False, index=True)
+    person_id = Column(String(120), nullable=False, index=True)
+    batch_date = Column(String(20), nullable=False, index=True)
+    created_at = Column(String(64), nullable=False)
 
 
 _connect_args = {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
@@ -57,6 +99,13 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 def init_user_db() -> None:
     Base.metadata.create_all(bind=engine)
+    # Safe column migration for existing SQLite user_state.db if followup_date was added
+    if settings.DATABASE_URL.startswith("sqlite"):
+        with engine.connect() as conn:
+            cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(outreach)").fetchall()]
+            if "followup_date" not in cols:
+                conn.exec_driver_sql("ALTER TABLE outreach ADD COLUMN followup_date VARCHAR(32)")
+                conn.commit()
 
 
 def get_user_db() -> Session:

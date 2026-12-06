@@ -14,10 +14,13 @@ const STATUSES: OutreachStatus[] = [
 ];
 
 const STATUS_BADGE: Record<OutreachStatus, string> = {
+  Shortlisted: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300",
   Drafted: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300",
   Sent: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
+  Replied: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
   "Opened/Replied": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
   "Follow-up": "bg-amber-500/15 text-amber-600 dark:text-amber-300",
+  Meeting: "bg-teal-500/15 text-teal-600 dark:text-teal-300",
   Closed: "bg-rose-500/15 text-rose-600 dark:text-rose-300",
 };
 

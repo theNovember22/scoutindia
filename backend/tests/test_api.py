@@ -229,8 +229,8 @@ def test_send_guard_blocks_real_founders_and_allows_self(client: TestClient) -> 
     assert patched.json()["status"] == "Opened/Replied"
 
 
-def test_matches_never_empty_filters_and_synthetic_tier(client: TestClient) -> None:
-    # 1. Bare profile with no skills/education -> must still return >= 50 weak matches
+def test_matches_never_empty_and_all_filters_ignored(client: TestClient) -> None:
+    # 1. Bare profile with no skills/education -> must still return >= 50 matches
     bare = client.post(
         "/api/profile",
         json={"name": "Battula Bhargav -", "skills": [], "interests": []},
@@ -244,27 +244,94 @@ def test_matches_never_empty_filters_and_synthetic_tier(client: TestClient) -> N
     ).json()
     assert len(m_all) >= 50
 
-    # 3. include_synthetic=false returns only real tier
-    m_real = client.get(f"/api/matches?profile_id={bare['id']}&include_synthetic=false&limit=200").json()
-    assert len(m_real) == 158
-    assert all(not r["is_synthetic"] for r in m_real)
+    # 3. Unified matches rank across all rows
+    m_all_rows = client.get(f"/api/matches?profile_id={bare['id']}&limit=200").json()
+    assert len(m_all_rows) == 200
 
-    # 4. include_synthetic=true includes synthetic tier and draft carries demo_notice
-    m_mix = client.get(f"/api/matches?profile_id={bare['id']}&include_synthetic=true&limit=200").json()
-    demo_rows = [r for r in m_mix if r["is_synthetic"]]
-    assert len(demo_rows) > 0
-
-    demo_draft = client.post(
-        "/api/emails/draft",
-        json={"profile_id": bare["id"], "person_id": demo_rows[0]["person_id"]},
-    ).json()
-    assert demo_draft["is_synthetic"] is True
-    assert "Demo contact" in demo_draft["demo_notice"]
-
-    # 5. Stateless POST /api/matches works without profile_id
+    # 4. Stateless POST /api/matches works without profile_id
     stateless = client.post(
         "/api/matches?limit=50",
         json={"name": "Stateless User", "skills": ["Python"], "interests": ["AI Agents"]},
     )
     assert stateless.status_code == 200
     assert len(stateless.json()) >= 50
+
+
+def test_settings_batch_meetings_dashboard_export_and_delete(client: TestClient) -> None:
+    prof = client.post("/api/profile/sample").json()
+    pid = prof["id"]
+
+    # Settings GET & PUT
+    s0 = client.get(f"/api/settings?profile_id={pid}")
+    assert s0.status_code == 200
+    assert s0.json()["daily_batch_size"] == 10
+    assert s0.json()["affiliations_enabled"] is False
+
+    s1 = client.put(
+        f"/api/settings?profile_id={pid}",
+        json={
+            "display_name": "Aarav S.",
+            "test_email": "aarav.sharma@example.com",
+            "school_short_name": "IITM",
+            "affiliations_enabled": True,
+            "signature": "github.com/aaravsharma",
+            "daily_batch_size": 5,
+            "default_tone": "warm",
+            "followup_days": 3,
+        },
+    )
+    assert s1.status_code == 200
+    assert s1.json()["school_short_name"] == "IITM"
+    assert s1.json()["daily_batch_size"] == 5
+
+    # Draft uses school_short_name & signature
+    matches = client.get(f"/api/matches?profile_id={pid}&limit=5").json()
+    person_id = matches[0]["person_id"]
+    draft = client.post(
+        "/api/emails/draft",
+        json={"profile_id": pid, "person_id": person_id, "tone": "warm", "length": "short"},
+    ).json()
+    assert "IITM" in draft["subject"]
+    assert "github.com/aaravsharma" in draft["body"]
+
+    # Batch generation (respects size, no duplicates)
+    b1 = client.post("/api/batch/generate", json={"profile_id": pid, "size": 5}).json()
+    assert len(b1["items"]) == 5
+    b2 = client.post("/api/batch/generate", json={"profile_id": pid, "size": 5}).json()
+    assert b2["added_count"] == 0
+    assert len({x["person_id"] for x in b2["items"]}) == 5
+
+    # Meetings CRUD + .ics
+    mtg = client.post(
+        "/api/meetings",
+        json={
+            "profile_id": pid,
+            "person_id": person_id,
+            "date": "2026-12-10",
+            "time": "15:00",
+            "meeting_link": "https://meet.google.com/abc-defg-hij",
+            "notes": "Discuss founding intern role",
+        },
+    ).json()
+    assert mtg["person_id"] == person_id
+    ics = client.get(f"/api/meetings/{mtg['id']}/ics")
+    assert ics.status_code == 200
+    assert "BEGIN:VCALENDAR" in ics.text
+
+    # Dashboard stats + Messages
+    stats = client.get(f"/api/dashboard/stats?profile_id={pid}").json()
+    assert stats["meetings_booked"] == 1
+    assert len(stats["top_suggested"]) == 5
+    assert len(stats["weekly_activity"]) == 7
+
+    # Export JSON
+    exp = client.get(f"/api/export?profile_id={pid}")
+    assert exp.status_code == 200
+    assert exp.json()["profile"]["id"] == pid
+    assert len(exp.json()["meetings"]) == 1
+
+    # Delete /api/me
+    deleted = client.delete(f"/api/me?profile_id={pid}")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+    assert client.get(f"/api/profile/{pid}").status_code == 404

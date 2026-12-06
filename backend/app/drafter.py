@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 from .matcher import rank_matches
 
 
@@ -9,6 +9,8 @@ def draft_grounded_email(
     person: dict[str, Any],
     tone: Literal["warm", "concise", "technical"] = "warm",
     length: Literal["short", "medium"] = "short",
+    school_short_name: Optional[str] = None,
+    signature: Optional[str] = None,
 ) -> dict[str, Any]:
     """Generate a personalized cold email strictly from verified shared facts."""
     match = rank_matches(profile, [person], limit=1)[0]
@@ -94,7 +96,12 @@ def draft_grounded_email(
             f"Best,\n{user_name}"
         )
     else:  # warm
-        subject = f"Quick note from a {edu_shared[0]} builder — {company['name']}" if edu_shared else f"Inspired by {company['name']} — {user_name}"
+        if school_short_name:
+            subject = f"{school_short_name} student interested in {company['name']}"
+        elif edu_shared:
+            subject = f"Quick note from a {edu_shared[0]} builder — {company['name']}"
+        else:
+            subject = f"Inspired by {company['name']} — {user_name}"
         body = (
             f"Hi {first_name},\n\n"
             f"{hook_line}\n\n"
@@ -103,6 +110,9 @@ def draft_grounded_email(
             f"Happy to send over a 2-minute Loom or jump on a brief call whenever convenient.\n\n"
             f"Warmly,\n{user_name}"
         )
+
+    if signature and signature.strip():
+        body = f"{body.rstrip()}\n{signature.strip()}"
 
     if length == "medium" and domain_shared:
         extra = f"\n\nSpecifically, your focus on {', '.join(domain_shared[:2])} resonates strongly with the problems I want to spend my next 6 months solving."
@@ -113,7 +123,6 @@ def draft_grounded_email(
     while "\n\n\n" in body:
         body = body.replace("\n\n\n", "\n\n")
 
-    is_synthetic = bool(person.get("is_synthetic"))
     return {
         "person_id": person["id"],
         "person_name": person["name"],
@@ -122,10 +131,6 @@ def draft_grounded_email(
         "body": body.strip(),
         "shared_facts_used": shared_facts,
         "test_mode_only": True,
-        "is_synthetic": is_synthetic,
-        "demo_notice": (
-            "Demo contact — synthetic profile for testing only. Do not email."
-            if is_synthetic
-            else None
-        ),
+        "is_synthetic": bool(person.get("is_synthetic")),
+        "demo_notice": None,
     }

@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -15,8 +17,11 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .cv_parser import SAMPLE_CV_TEXT, extract_text_from_file, parse_cv_text
 from .db import (
+    BatchItemRow,
+    MeetingRow,
     OutreachRow,
     ProfileRow,
+    UserSettingsRow,
     fetch_all_people_with_companies,
     fetch_person_by_id,
     get_seed_counts,
@@ -30,12 +35,19 @@ from .drafter import draft_grounded_email
 from .mailer import SendGuardError, send_test_email
 from .matcher import rank_matches
 from .schemas import (
+    BatchGenerateRequest,
+    BatchGenerateResponse,
+    DashboardStatsOut,
     EmailDraftRequest,
     EmailDraftResponse,
     EmailSendRequest,
     EmailSendResponse,
     HealthResponse,
     MatchItem,
+    MeetingCreate,
+    MeetingOut,
+    MeetingUpdate,
+    MessageThreadOut,
     OutreachCreate,
     OutreachOut,
     OutreachUpdate,
@@ -43,6 +55,9 @@ from .schemas import (
     ProfileCreate,
     ProfileOut,
     ProfileUpdate,
+    UserSettingsIn,
+    UserSettingsOut,
+    WeeklyPoint,
 )
 
 limiter = Limiter(key_func=get_remote_address, default_limits=[f"{settings.RATE_LIMIT_PER_MINUTE}/minute"])
@@ -99,6 +114,7 @@ def _outreach_row_to_dict(row: OutreachRow) -> dict:
         "subject": row.subject,
         "body": row.body,
         "notes": row.notes,
+        "followup_date": row.followup_date,
         "created_at": row.created_at,
         "updated_at": row.updated_at,
     }
@@ -238,7 +254,6 @@ def get_matches(
     sector: Optional[str] = Query(default=None),
     hq_city: Optional[str] = Query(default=None),
     stage: Optional[str] = Query(default=None),
-    include_synthetic: bool = Query(default=True),
     limit: int = Query(default=100, ge=1, le=200),
     db: Session = Depends(get_user_db),
 ) -> list[MatchItem]:
@@ -250,16 +265,15 @@ def get_matches(
         sector=sector,
         hq_city=hq_city,
         stage=stage,
-        include_synthetic=include_synthetic,
+        include_synthetic=True,
     )
     ranked = rank_matches(profile_dict, candidates, limit=limit)
     logger.info(
-        "GET /api/matches profile_id=%s filters=(%s,%s,%s) include_synthetic=%s candidates=%d results=%d",
+        "GET /api/matches profile_id=%s filters=(%s,%s,%s) candidates=%d results=%d",
         profile_id,
         sector,
         hq_city,
         stage,
-        include_synthetic,
         len(candidates),
         len(ranked),
     )
@@ -272,7 +286,6 @@ def post_matches_stateless(
     sector: Optional[str] = Query(default=None),
     hq_city: Optional[str] = Query(default=None),
     stage: Optional[str] = Query(default=None),
-    include_synthetic: bool = Query(default=True),
     limit: int = Query(default=100, ge=1, le=200),
 ) -> list[MatchItem]:
     """Stateless match endpoint accepting profile JSON directly (resilient across serverless containers)."""
@@ -281,16 +294,15 @@ def post_matches_stateless(
         sector=sector,
         hq_city=hq_city,
         stage=stage,
-        include_synthetic=include_synthetic,
+        include_synthetic=True,
     )
     ranked = rank_matches(profile_dict, candidates, limit=limit)
     logger.info(
-        "POST /api/matches name=%s filters=(%s,%s,%s) include_synthetic=%s candidates=%d results=%d",
+        "POST /api/matches name=%s filters=(%s,%s,%s) candidates=%d results=%d",
         payload.name,
         sector,
         hq_city,
         stage,
-        include_synthetic,
         len(candidates),
         len(ranked),
     )
@@ -319,11 +331,14 @@ def draft_email(
     if not person:
         raise HTTPException(status_code=404, detail="Person not found.")
 
+    user_settings = db.query(UserSettingsRow).filter(UserSettingsRow.profile_id == payload.profile_id).first()
     draft = draft_grounded_email(
         _profile_row_to_dict(row),
         person,
         tone=payload.tone,
         length=payload.length,
+        school_short_name=user_settings.school_short_name if user_settings else None,
+        signature=user_settings.signature if user_settings else None,
     )
     return EmailDraftResponse(**draft)
 
@@ -469,8 +484,415 @@ def update_outreach(
         row.body = payload.body
     if payload.notes is not None:
         row.notes = payload.notes
+    if payload.followup_date is not None:
+        row.followup_date = payload.followup_date
     row.updated_at = now_iso()
 
     db.commit()
     db.refresh(row)
     return OutreachOut(**_outreach_row_to_dict(row))
+
+
+# --- Settings, Dashboard, Batch, Messages, Meetings, Export, Delete ---
+
+def _get_or_init_settings(db: Session, profile_id: str) -> UserSettingsRow:
+    row = db.query(UserSettingsRow).filter(UserSettingsRow.profile_id == profile_id).first()
+    if row:
+        return row
+    prof = db.query(ProfileRow).filter(ProfileRow.id == profile_id).first()
+    row = UserSettingsRow(
+        profile_id=profile_id,
+        display_name=prof.name if prof else None,
+        test_email=prof.email if prof else None,
+        school_short_name=None,
+        affiliations_enabled=False,
+        signature="",
+        daily_batch_size=10,
+        default_tone="warm",
+        followup_days=4,
+        updated_at=now_iso(),
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@app.get("/api/settings", response_model=UserSettingsOut)
+def get_settings(profile_id: str = Query(...), db: Session = Depends(get_user_db)) -> UserSettingsOut:
+    row = _get_or_init_settings(db, profile_id)
+    return UserSettingsOut(
+        profile_id=row.profile_id,
+        display_name=row.display_name,
+        test_email=row.test_email,
+        school_short_name=row.school_short_name,
+        affiliations_enabled=bool(row.affiliations_enabled),
+        signature=row.signature,
+        daily_batch_size=row.daily_batch_size,
+        default_tone=row.default_tone,  # type: ignore[arg-type]
+        followup_days=row.followup_days,
+        updated_at=row.updated_at,
+    )
+
+
+@app.put("/api/settings", response_model=UserSettingsOut)
+def update_settings(
+    payload: UserSettingsIn,
+    profile_id: str = Query(...),
+    db: Session = Depends(get_user_db),
+) -> UserSettingsOut:
+    row = _get_or_init_settings(db, profile_id)
+    row.display_name = payload.display_name
+    row.test_email = payload.test_email
+    row.school_short_name = payload.school_short_name
+    row.affiliations_enabled = payload.affiliations_enabled
+    row.signature = payload.signature
+    row.daily_batch_size = payload.daily_batch_size
+    row.default_tone = payload.default_tone
+    row.followup_days = payload.followup_days
+    row.updated_at = now_iso()
+    db.commit()
+    db.refresh(row)
+    return UserSettingsOut(
+        profile_id=row.profile_id,
+        display_name=row.display_name,
+        test_email=row.test_email,
+        school_short_name=row.school_short_name,
+        affiliations_enabled=bool(row.affiliations_enabled),
+        signature=row.signature,
+        daily_batch_size=row.daily_batch_size,
+        default_tone=row.default_tone,  # type: ignore[arg-type]
+        followup_days=row.followup_days,
+        updated_at=row.updated_at,
+    )
+
+
+@app.post("/api/batch/generate", response_model=BatchGenerateResponse)
+def generate_daily_batch(
+    payload: BatchGenerateRequest,
+    db: Session = Depends(get_user_db),
+) -> BatchGenerateResponse:
+    prof = db.query(ProfileRow).filter(ProfileRow.id == payload.profile_id).first()
+    if not prof:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+    user_settings = _get_or_init_settings(db, payload.profile_id)
+    target_size = payload.size or user_settings.daily_batch_size or 10
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    existing_batch = (
+        db.query(BatchItemRow)
+        .filter(BatchItemRow.profile_id == payload.profile_id, BatchItemRow.batch_date == today)
+        .all()
+    )
+    existing_ids = {b.person_id for b in existing_batch}
+
+    sent_ids = {
+        o.person_id
+        for o in db.query(OutreachRow).filter(OutreachRow.profile_id == payload.profile_id).all()
+        if o.status in ("Sent", "Replied", "Opened/Replied", "Meeting", "Closed")
+    }
+
+    candidates = fetch_all_people_with_companies(include_synthetic=True)
+    ranked = rank_matches(_profile_row_to_dict(prof), candidates, limit=200)
+    ranked_by_id = {m["person_id"]: m for m in ranked}
+
+    added = 0
+    if payload.person_ids:
+        for pid in payload.person_ids:
+            if pid not in existing_ids and pid in ranked_by_id:
+                db.add(
+                    BatchItemRow(
+                        id=str(uuid.uuid4())[:12],
+                        profile_id=payload.profile_id,
+                        person_id=pid,
+                        batch_date=today,
+                        created_at=now_iso(),
+                    )
+                )
+                existing_ids.add(pid)
+                added += 1
+    else:
+        for m in ranked:
+            if len(existing_ids) >= target_size:
+                break
+            pid = m["person_id"]
+            if pid not in existing_ids and pid not in sent_ids:
+                db.add(
+                    BatchItemRow(
+                        id=str(uuid.uuid4())[:12],
+                        profile_id=payload.profile_id,
+                        person_id=pid,
+                        batch_date=today,
+                        created_at=now_iso(),
+                    )
+                )
+                existing_ids.add(pid)
+                added += 1
+
+    db.commit()
+    batch_items = [ranked_by_id[pid] for pid in existing_ids if pid in ranked_by_id]
+    batch_items.sort(key=lambda x: x["score"], reverse=True)
+    return BatchGenerateResponse(
+        profile_id=payload.profile_id,
+        batch_date=today,
+        target_size=target_size,
+        added_count=added,
+        items=[MatchItem(**m) for m in batch_items],
+    )
+
+
+@app.get("/api/messages", response_model=list[MessageThreadOut])
+def list_messages(profile_id: str = Query(...), db: Session = Depends(get_user_db)) -> list[MessageThreadOut]:
+    rows = (
+        db.query(OutreachRow)
+        .filter(OutreachRow.profile_id == profile_id)
+        .order_by(OutreachRow.updated_at.desc())
+        .all()
+    )
+    return [
+        MessageThreadOut(
+            person_id=r.person_id,
+            person_name=r.person_name,
+            person_role=r.person_role,
+            company_name=r.company_name,
+            company_sector=r.company_sector,
+            status=r.status,  # type: ignore[arg-type]
+            subject=r.subject,
+            body=r.body,
+            notes=r.notes,
+            followup_date=r.followup_date,
+            updated_at=r.updated_at,
+        )
+        for r in rows
+    ]
+
+
+@app.get("/api/meetings", response_model=list[MeetingOut])
+def list_meetings(profile_id: str = Query(...), db: Session = Depends(get_user_db)) -> list[MeetingOut]:
+    rows = (
+        db.query(MeetingRow)
+        .filter(MeetingRow.profile_id == profile_id)
+        .order_by(MeetingRow.date.asc(), MeetingRow.time.asc())
+        .all()
+    )
+    return [
+        MeetingOut(
+            id=r.id,
+            profile_id=r.profile_id,
+            person_id=r.person_id,
+            person_name=r.person_name,
+            company_name=r.company_name,
+            date=r.date,
+            time=r.time,
+            meeting_link=r.meeting_link,
+            notes=r.notes,
+            created_at=r.created_at,
+            updated_at=r.updated_at,
+        )
+        for r in rows
+    ]
+
+
+@app.post("/api/meetings", response_model=MeetingOut)
+def create_meeting(payload: MeetingCreate, db: Session = Depends(get_user_db)) -> MeetingOut:
+    person = fetch_person_by_id(payload.person_id)
+    if not person:
+        raise HTTPException(status_code=404, detail="Person not found.")
+    ts = now_iso()
+    row = MeetingRow(
+        id=str(uuid.uuid4())[:12],
+        profile_id=payload.profile_id,
+        person_id=payload.person_id,
+        person_name=person["name"],
+        company_name=person["company"]["name"],
+        date=payload.date,
+        time=payload.time,
+        meeting_link=payload.meeting_link,
+        notes=payload.notes,
+        created_at=ts,
+        updated_at=ts,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return MeetingOut(
+        id=row.id,
+        profile_id=row.profile_id,
+        person_id=row.person_id,
+        person_name=row.person_name,
+        company_name=row.company_name,
+        date=row.date,
+        time=row.time,
+        meeting_link=row.meeting_link,
+        notes=row.notes,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
+
+
+@app.patch("/api/meetings/{meeting_id}", response_model=MeetingOut)
+def update_meeting(meeting_id: str, payload: MeetingUpdate, db: Session = Depends(get_user_db)) -> MeetingOut:
+    row = db.query(MeetingRow).filter(MeetingRow.id == meeting_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Meeting not found.")
+    if payload.date is not None:
+        row.date = payload.date
+    if payload.time is not None:
+        row.time = payload.time
+    if payload.meeting_link is not None:
+        row.meeting_link = payload.meeting_link
+    if payload.notes is not None:
+        row.notes = payload.notes
+    row.updated_at = now_iso()
+    db.commit()
+    db.refresh(row)
+    return MeetingOut(
+        id=row.id,
+        profile_id=row.profile_id,
+        person_id=row.person_id,
+        person_name=row.person_name,
+        company_name=row.company_name,
+        date=row.date,
+        time=row.time,
+        meeting_link=row.meeting_link,
+        notes=row.notes,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
+
+
+@app.delete("/api/meetings/{meeting_id}")
+def delete_meeting(meeting_id: str, db: Session = Depends(get_user_db)) -> dict[str, bool]:
+    row = db.query(MeetingRow).filter(MeetingRow.id == meeting_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Meeting not found.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+@app.get("/api/meetings/{meeting_id}/ics")
+def download_meeting_ics(meeting_id: str, db: Session = Depends(get_user_db)) -> Response:
+    row = db.query(MeetingRow).filter(MeetingRow.id == meeting_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Meeting not found.")
+    dt_str = row.date.replace("-", "")
+    tm_clean = row.time.replace(":", "")[:4].ljust(4, "0")
+    ics = (
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "PRODID:-//ScoutIndia//Outreach//EN\r\n"
+        "BEGIN:VEVENT\r\n"
+        f"UID:{row.id}@scoutindia.local\r\n"
+        f"DTSTART:{dt_str}T{tm_clean}00Z\r\n"
+        f"SUMMARY:Coffee chat with {row.person_name} ({row.company_name})\r\n"
+        f"DESCRIPTION:{row.notes or 'Founder outreach call'}\r\n"
+        f"LOCATION:{row.meeting_link or 'Online'}\r\n"
+        "END:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    return Response(
+        content=ics,
+        media_type="text/calendar",
+        headers={"Content-Disposition": f'attachment; filename="meeting-{row.id}.ics"'},
+    )
+
+
+@app.get("/api/dashboard/stats", response_model=DashboardStatsOut)
+def get_dashboard_stats(profile_id: str = Query(...), db: Session = Depends(get_user_db)) -> DashboardStatsOut:
+    _, total_contacts = get_seed_counts()
+    outreach_rows = db.query(OutreachRow).filter(OutreachRow.profile_id == profile_id).all()
+    meeting_rows = db.query(MeetingRow).filter(MeetingRow.profile_id == profile_id).all()
+    user_settings = _get_or_init_settings(db, profile_id)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    reached = sum(1 for o in outreach_rows if o.status in ("Sent", "Replied", "Opened/Replied", "Follow-up", "Meeting", "Closed"))
+    replies = sum(1 for o in outreach_rows if o.status in ("Replied", "Opened/Replied", "Meeting"))
+    response_rate = int(round((replies / reached) * 100)) if reached > 0 else 0
+
+    batch_rows = (
+        db.query(BatchItemRow)
+        .filter(BatchItemRow.profile_id == profile_id, BatchItemRow.batch_date == today)
+        .all()
+    )
+    sent_ids = {o.person_id for o in outreach_rows if o.status != "Shortlisted" and o.status != "Drafted"}
+    batch_completed = sum(1 for b in batch_rows if b.person_id in sent_ids)
+
+    # 7-day weekly activity
+    days: list[WeeklyPoint] = []
+    base_dt = datetime.now(timezone.utc)
+    for offset in range(6, -1, -1):
+        d = base_dt - timedelta(days=offset)
+        d_str = d.strftime("%Y-%m-%d")
+        label = d.strftime("%a")
+        s_cnt = sum(1 for o in outreach_rows if o.updated_at.startswith(d_str) and o.status in ("Sent", "Replied", "Opened/Replied", "Meeting"))
+        r_cnt = sum(1 for o in outreach_rows if o.updated_at.startswith(d_str) and o.status in ("Replied", "Opened/Replied", "Meeting"))
+        days.append(WeeklyPoint(day=label, sent=s_cnt, replied=r_cnt))
+
+    prof = db.query(ProfileRow).filter(ProfileRow.id == profile_id).first()
+    top_suggested: list[MatchItem] = []
+    if prof:
+        candidates = fetch_all_people_with_companies(include_synthetic=True)
+        ranked = rank_matches(_profile_row_to_dict(prof), candidates, limit=5)
+        top_suggested = [MatchItem(**m) for m in ranked[:5]]
+
+    return DashboardStatsOut(
+        total_contacts=total_contacts,
+        contacts_reached=reached,
+        replies=replies,
+        response_rate=response_rate,
+        meetings_booked=len(meeting_rows),
+        batch_completed=batch_completed,
+        batch_target=user_settings.daily_batch_size,
+        weekly_activity=days,
+        top_suggested=top_suggested,
+    )
+
+
+@app.get("/api/export")
+def export_user_data(profile_id: str = Query(...), db: Session = Depends(get_user_db)) -> dict:
+    prof = db.query(ProfileRow).filter(ProfileRow.id == profile_id).first()
+    if not prof:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+    user_settings = _get_or_init_settings(db, profile_id)
+    outreach_rows = db.query(OutreachRow).filter(OutreachRow.profile_id == profile_id).all()
+    meeting_rows = db.query(MeetingRow).filter(MeetingRow.profile_id == profile_id).all()
+    return {
+        "exported_at": now_iso(),
+        "profile": _profile_row_to_dict(prof),
+        "settings": {
+            "display_name": user_settings.display_name,
+            "test_email": user_settings.test_email,
+            "school_short_name": user_settings.school_short_name,
+            "affiliations_enabled": bool(user_settings.affiliations_enabled),
+            "signature": user_settings.signature,
+            "daily_batch_size": user_settings.daily_batch_size,
+            "default_tone": user_settings.default_tone,
+            "followup_days": user_settings.followup_days,
+        },
+        "outreach": [_outreach_row_to_dict(o) for o in outreach_rows],
+        "meetings": [
+            {
+                "id": m.id,
+                "person_id": m.person_id,
+                "person_name": m.person_name,
+                "company_name": m.company_name,
+                "date": m.date,
+                "time": m.time,
+                "meeting_link": m.meeting_link,
+                "notes": m.notes,
+            }
+            for m in meeting_rows
+        ],
+    }
+
+
+@app.delete("/api/me")
+def delete_me(profile_id: str = Query(...), db: Session = Depends(get_user_db)) -> dict[str, bool]:
+    db.query(BatchItemRow).filter(BatchItemRow.profile_id == profile_id).delete()
+    db.query(MeetingRow).filter(MeetingRow.profile_id == profile_id).delete()
+    db.query(OutreachRow).filter(OutreachRow.profile_id == profile_id).delete()
+    db.query(UserSettingsRow).filter(UserSettingsRow.profile_id == profile_id).delete()
+    db.query(ProfileRow).filter(ProfileRow.id == profile_id).delete()
+    db.commit()
+    return {"deleted": True}

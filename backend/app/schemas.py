@@ -155,7 +155,16 @@ class EmailSendResponse(BaseModel):
     message: str
 
 
-OutreachStatus = Literal["Drafted", "Sent", "Opened/Replied", "Follow-up", "Closed"]
+OutreachStatus = Literal[
+    "Shortlisted",
+    "Drafted",
+    "Sent",
+    "Replied",
+    "Opened/Replied",
+    "Follow-up",
+    "Meeting",
+    "Closed",
+]
 
 
 class OutreachCreate(BaseModel):
@@ -172,6 +181,7 @@ class OutreachUpdate(BaseModel):
     subject: Optional[str] = None
     body: Optional[str] = None
     notes: Optional[str] = None
+    followup_date: Optional[str] = None
 
 
 class OutreachOut(BaseModel):
@@ -186,6 +196,7 @@ class OutreachOut(BaseModel):
     subject: Optional[str] = None
     body: Optional[str] = None
     notes: str
+    followup_date: Optional[str] = None
     updated_at: str
     created_at: str
 
@@ -200,3 +211,95 @@ class HealthResponse(BaseModel):
     demo_people_count: int = 0
     test_mode_enforced: bool
     user_db_dialect: str
+
+
+class UserSettingsIn(BaseModel):
+    display_name: Optional[str] = Field(default=None, max_length=120)
+    test_email: Optional[str] = Field(default=None, max_length=160)
+    school_short_name: Optional[str] = Field(default=None, max_length=80)
+    affiliations_enabled: bool = False
+    signature: str = Field(default="", max_length=500)
+    daily_batch_size: int = Field(default=10, ge=1, le=50)
+    default_tone: Literal["warm", "concise", "technical"] = "warm"
+    followup_days: int = Field(default=4, ge=1, le=30)
+
+
+class UserSettingsOut(UserSettingsIn):
+    profile_id: str
+    updated_at: str
+
+
+class MeetingCreate(BaseModel):
+    profile_id: str
+    person_id: str
+    date: str = Field(..., min_length=8, max_length=20)
+    time: str = Field(..., min_length=3, max_length=20)
+    meeting_link: Optional[str] = Field(default=None, max_length=300)
+    notes: str = Field(default="", max_length=2000)
+
+
+class MeetingUpdate(BaseModel):
+    date: Optional[str] = Field(default=None, max_length=20)
+    time: Optional[str] = Field(default=None, max_length=20)
+    meeting_link: Optional[str] = Field(default=None, max_length=300)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+
+class MeetingOut(BaseModel):
+    id: str
+    profile_id: str
+    person_id: str
+    person_name: str
+    company_name: str
+    date: str
+    time: str
+    meeting_link: Optional[str] = None
+    notes: str
+    created_at: str
+    updated_at: str
+
+
+class BatchGenerateRequest(BaseModel):
+    profile_id: str
+    size: Optional[int] = Field(default=None, ge=1, le=50)
+    person_ids: Optional[list[str]] = None
+
+
+class BatchGenerateResponse(BaseModel):
+    profile_id: str
+    batch_date: str
+    target_size: int
+    added_count: int
+    items: list[MatchItem]
+
+
+class MessageThreadOut(BaseModel):
+    person_id: str
+    person_name: str
+    person_role: str
+    company_name: str
+    company_sector: str
+    status: OutreachStatus
+    subject: Optional[str] = None
+    body: Optional[str] = None
+    notes: str
+    followup_date: Optional[str] = None
+    updated_at: str
+
+
+class WeeklyPoint(BaseModel):
+    day: str
+    sent: int
+    replied: int
+
+
+class DashboardStatsOut(BaseModel):
+    total_contacts: int
+    contacts_reached: int
+    replies: int
+    response_rate: int
+    meetings_booked: int
+    batch_completed: int
+    batch_target: int
+    weekly_activity: list[WeeklyPoint]
+    top_suggested: list[MatchItem]

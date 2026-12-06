@@ -1,8 +1,11 @@
 export type OutreachStatus =
+  | "Shortlisted"
   | "Drafted"
   | "Sent"
+  | "Replied"
   | "Opened/Replied"
   | "Follow-up"
+  | "Meeting"
   | "Closed";
 
 export interface EducationEntry {
@@ -114,8 +117,70 @@ export interface OutreachItem {
   subject: string | null;
   body: string | null;
   notes: string;
+  followup_date?: string | null;
   updated_at: string;
   created_at: string;
+}
+
+export interface UserSettings {
+  profile_id: string;
+  display_name: string | null;
+  test_email: string | null;
+  school_short_name: string | null;
+  affiliations_enabled: boolean;
+  signature: string;
+  daily_batch_size: number;
+  default_tone: "warm" | "concise" | "technical";
+  followup_days: number;
+  updated_at: string;
+}
+
+export interface MeetingItem {
+  id: string;
+  profile_id: string;
+  person_id: string;
+  person_name: string;
+  company_name: string;
+  date: string;
+  time: string;
+  meeting_link: string | null;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BatchResponse {
+  profile_id: string;
+  batch_date: string;
+  target_size: number;
+  added_count: number;
+  items: MatchItem[];
+}
+
+export interface MessageThread {
+  person_id: string;
+  person_name: string;
+  person_role: string;
+  company_name: string;
+  company_sector: string;
+  status: OutreachStatus;
+  subject: string | null;
+  body: string | null;
+  notes: string;
+  followup_date: string | null;
+  updated_at: string;
+}
+
+export interface DashboardStats {
+  total_contacts: number;
+  contacts_reached: number;
+  replies: number;
+  response_rate: number;
+  meetings_booked: number;
+  batch_completed: number;
+  batch_target: number;
+  weekly_activity: { day: string; sent: number; replied: number }[];
+  top_suggested: MatchItem[];
 }
 
 export interface HealthStatus {

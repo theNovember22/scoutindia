@@ -1,12 +1,17 @@
 import type {
+  BatchResponse,
+  DashboardStats,
   EmailDraft,
   EmailSendResult,
   HealthStatus,
   MatchItem,
+  MeetingItem,
+  MessageThread,
   OutreachItem,
   OutreachStatus,
   PersonDetail,
   Profile,
+  UserSettings,
 } from "./types";
 
 export const API_BASE = (
@@ -79,7 +84,6 @@ export const api = {
       sector?: string;
       hq_city?: string;
       stage?: string;
-      include_synthetic?: boolean;
       limit?: number;
     }
   ) => {
@@ -87,9 +91,6 @@ export const api = {
     if (filters?.sector && !filters.sector.startsWith("All")) params.set("sector", filters.sector);
     if (filters?.hq_city && !filters.hq_city.startsWith("All")) params.set("hq_city", filters.hq_city);
     if (filters?.stage && !filters.stage.startsWith("All")) params.set("stage", filters.stage);
-    if (filters?.include_synthetic !== undefined) {
-      params.set("include_synthetic", String(filters.include_synthetic));
-    }
     if (filters?.limit) params.set("limit", String(filters.limit));
     return request<MatchItem[]>(`/api/matches?${params.toString()}`);
   },
@@ -103,7 +104,6 @@ export const api = {
       sector?: string;
       hq_city?: string;
       stage?: string;
-      include_synthetic?: boolean;
       limit?: number;
     }
   ) => {
@@ -111,9 +111,6 @@ export const api = {
     if (filters?.sector && !filters.sector.startsWith("All")) params.set("sector", filters.sector);
     if (filters?.hq_city && !filters.hq_city.startsWith("All")) params.set("hq_city", filters.hq_city);
     if (filters?.stage && !filters.stage.startsWith("All")) params.set("stage", filters.stage);
-    if (filters?.include_synthetic !== undefined) {
-      params.set("include_synthetic", String(filters.include_synthetic));
-    }
     if (filters?.limit) params.set("limit", String(filters.limit));
     const qs = params.toString();
     return request<MatchItem[]>(`/api/matches${qs ? `?${qs}` : ""}`, {
@@ -166,10 +163,76 @@ export const api = {
 
   updateOutreach: (
     outreachId: string,
-    payload: { status?: OutreachStatus; notes?: string; subject?: string; body?: string }
+    payload: {
+      status?: OutreachStatus;
+      notes?: string;
+      subject?: string;
+      body?: string;
+      followup_date?: string | null;
+    }
   ) =>
     request<OutreachItem>(`/api/outreach/${outreachId}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
+    }),
+
+  getDashboardStats: (profileId: string) =>
+    request<DashboardStats>(`/api/dashboard/stats?profile_id=${encodeURIComponent(profileId)}`),
+
+  getSettings: (profileId: string) =>
+    request<UserSettings>(`/api/settings?profile_id=${encodeURIComponent(profileId)}`),
+
+  updateSettings: (
+    profileId: string,
+    payload: Omit<UserSettings, "profile_id" | "updated_at">
+  ) =>
+    request<UserSettings>(`/api/settings?profile_id=${encodeURIComponent(profileId)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  generateBatch: (payload: { profile_id: string; size?: number; person_ids?: string[] }) =>
+    request<BatchResponse>("/api/batch/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  listMessages: (profileId: string) =>
+    request<MessageThread[]>(`/api/messages?profile_id=${encodeURIComponent(profileId)}`),
+
+  listMeetings: (profileId: string) =>
+    request<MeetingItem[]>(`/api/meetings?profile_id=${encodeURIComponent(profileId)}`),
+
+  createMeeting: (payload: {
+    profile_id: string;
+    person_id: string;
+    date: string;
+    time: string;
+    meeting_link?: string;
+    notes?: string;
+  }) =>
+    request<MeetingItem>("/api/meetings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateMeeting: (
+    id: string,
+    payload: Partial<Pick<MeetingItem, "date" | "time" | "meeting_link" | "notes">>
+  ) =>
+    request<MeetingItem>(`/api/meetings/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteMeeting: (id: string) =>
+    request<{ deleted: boolean }>(`/api/meetings/${id}`, { method: "DELETE" }),
+
+  exportData: (profileId: string) =>
+    request<Record<string, unknown>>(`/api/export?profile_id=${encodeURIComponent(profileId)}`),
+
+  deleteMe: (profileId: string) =>
+    request<{ deleted: boolean }>(`/api/me?profile_id=${encodeURIComponent(profileId)}`, {
+      method: "DELETE",
     }),
 };
