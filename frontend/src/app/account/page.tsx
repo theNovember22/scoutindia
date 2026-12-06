@@ -155,7 +155,7 @@ export default function AccountPage() {
 
           {/* Main Settings Sections */}
           <form onSubmit={handleSave} className="md:col-span-9 space-y-6">
-            <section id="general" className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
+            <section id="general" className="rounded-2xl liquid-glass p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
                 <h2 className="text-sm font-semibold">General</h2>
                 {clerkEnabled && authUser.isSignedIn ? (
@@ -228,7 +228,7 @@ export default function AccountPage() {
               </label>
             </section>
 
-            <section id="outreach" className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
+            <section id="outreach" className="rounded-2xl liquid-glass p-5 space-y-4">
               <h2 className="text-sm font-semibold border-b border-[var(--border)] pb-3">Outreach</h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
@@ -401,7 +401,7 @@ export default function AccountPage() {
               </div>
             </section>
 
-            <section id="guides" className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3">
+            <section id="guides" className="rounded-2xl liquid-glass p-5 space-y-3">
               <h2 className="text-sm font-semibold">Guides</h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Replay the interactive workspace tour or learn how contacts are ranked.
@@ -424,7 +424,7 @@ export default function AccountPage() {
               </div>
             </section>
 
-            <section id="data" className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
+            <section id="data" className="rounded-2xl liquid-glass p-5 space-y-4">
               <h2 className="text-sm font-semibold">Data and deletion</h2>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                 <strong>Sample dataset note:</strong> ScoutIndia combines 144 verified real Indian startups (158 founders with cited public sources) with 1,000 generated demo profiles included to load-test vector ranking and outreach workflows.

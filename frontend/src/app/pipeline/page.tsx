@@ -78,7 +78,7 @@ export default function PipelinePage() {
               Drag and drop contacts across stages or switch to table view.
             </p>
           </div>
-          <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+          <div className="inline-flex rounded-xl liquid-glass p-1">
             <button
               type="button"
               onClick={() => setView("kanban")}
@@ -133,7 +133,7 @@ export default function PipelinePage() {
                         key={item.id}
                         draggable
                         onDragStart={() => setDragId(item.id)}
-                        className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 cursor-grab active:cursor-grabbing shadow-xs"
+                        className="p-3 rounded-xl liquid-glass space-y-2 cursor-grab active:cursor-grabbing shadow-xs"
                       >
                         <div>
                           <Link href={`/people/${item.person_id}`} className="text-xs font-semibold hover:underline block">
@@ -184,7 +184,7 @@ export default function PipelinePage() {
             })}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="overflow-x-auto rounded-2xl liquid-glass">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[var(--border)] uppercase text-[var(--text-muted)]">
                 <tr>

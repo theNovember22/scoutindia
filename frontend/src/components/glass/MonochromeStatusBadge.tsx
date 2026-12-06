@@ -49,7 +49,7 @@ export function MonochromeStatusBadge({
     },
     Sent: {
       icon: Send,
-      style: "border border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--text)] font-medium",
+      style: "border border-[var(--accent)]/35 bg-[var(--accent-soft)] text-[var(--accent)] font-medium",
     },
     "Follow-up": {
       icon: Clock,

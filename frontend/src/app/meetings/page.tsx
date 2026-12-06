@@ -86,7 +86,7 @@ export default function MeetingsPage() {
           {/* Log Meeting Form */}
           <form
             onSubmit={handleAdd}
-            className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3.5 h-fit"
+            className="rounded-2xl liquid-glass p-5 space-y-3.5 h-fit"
           >
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <Plus className="w-4 h-4 text-[var(--accent)]" /> Log a Call
@@ -160,7 +160,7 @@ export default function MeetingsPage() {
 
           {/* List + Calendar */}
           <div className="lg:col-span-2 space-y-5">
-            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3">
+            <div className="rounded-2xl liquid-glass p-5 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <CalendarIcon className="w-4 h-4 text-[var(--accent)]" />
                 {today.toLocaleString("en-US", { month: "long", year: "numeric" })}
@@ -190,7 +190,7 @@ export default function MeetingsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3">
+            <div className="rounded-2xl liquid-glass p-5 space-y-3">
               <h2 className="text-sm font-semibold">Scheduled Calls ({meetings.length})</h2>
               {meetings.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">No meetings logged yet.</p>

@@ -37,7 +37,7 @@ export const GlassPanel = forwardRef<HTMLDivElement, GlassPanelProps>(
         : variant === "pill"
           ? "liquid-glass-pill rounded-full"
           : variant === "solid"
-            ? "bg-[var(--surface-solid)] border border-[var(--border)] rounded-3xl shadow-sm"
+            ? "liquid-glass rounded-3xl"
             : "liquid-glass rounded-3xl";
 
     return (

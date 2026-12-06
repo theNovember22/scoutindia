@@ -141,7 +141,7 @@ export default function ProfilePage() {
               Edit your structured UG/PG education, past companies, skills, and interests.
             </p>
           </div>
-          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium liquid-glass hover:bg-[var(--surface-muted)] cursor-pointer">
             <FileUp className="w-3.5 h-3.5 text-[var(--accent)]" />
             Re-upload CV
             <input
@@ -157,7 +157,7 @@ export default function ProfilePage() {
           </label>
         </div>
 
-        <div className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-6 space-y-5">
+        <div className="rounded-3xl liquid-glass p-6 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Name</label>

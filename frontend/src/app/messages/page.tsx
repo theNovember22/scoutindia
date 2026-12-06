@@ -143,7 +143,7 @@ function MessagesInner() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left Contact List */}
-        <div className="lg:col-span-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden max-h-[72vh] overflow-y-auto divide-y divide-[var(--border)]">
+        <div className="lg:col-span-4 rounded-2xl liquid-glass overflow-hidden max-h-[72vh] overflow-y-auto divide-y divide-[var(--border)]">
           {contactList.map((c) => {
             const active = activeContact?.person_id === c.person_id;
             const st = outreach.find((o) => o.person_id === c.person_id)?.status;
@@ -174,7 +174,7 @@ function MessagesInner() {
 
         {/* Right Thread + Editor */}
         {activeContact && (
-          <div className="lg:col-span-8 rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
+          <div className="lg:col-span-8 rounded-2xl liquid-glass p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
                 <h2 className="text-sm font-semibold">{activeContact.name}</h2>
@@ -290,7 +290,7 @@ function MessagesInner() {
                 </h3>
                 <ul className="space-y-1.5">
                   {(draft?.shared_facts_used || activeContact.shared_facts).map((f) => (
-                    <li key={f} className="text-[11px] px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+                    <li key={f} className="text-[11px] px-2.5 py-1.5 rounded-lg liquid-glass">
                       {f}
                     </li>
                   ))}

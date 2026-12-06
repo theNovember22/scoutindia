@@ -57,13 +57,13 @@ export default function PersonDetailPage() {
         </Link>
 
         {loading ? (
-          <div className="h-64 rounded-2xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />
+          <div className="h-64 rounded-2xl liquid-glass animate-pulse" />
         ) : !detail ? (
-          <div className="p-10 text-center rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
+          <div className="p-10 text-center rounded-2xl liquid-glass">
             <p className="text-sm font-medium">Contact not found.</p>
           </div>
         ) : (
-          <div className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-6 sm:p-8 space-y-6">
+          <div className="rounded-3xl liquid-glass p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
               <div>
                 <h1 className="text-2xl font-semibold">{detail.name}</h1>

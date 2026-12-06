@@ -152,7 +152,7 @@ export default function PeoplePage() {
                 Add {selectedIds.size} to today&apos;s batch
               </button>
             )}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl liquid-glass">
               <span className="text-xs text-[var(--text-muted)]">Batch:</span>
               <input
                 type="number"
@@ -177,7 +177,7 @@ export default function PeoplePage() {
 
         {/* Daily Batch Panel */}
         {showBatchPanel && (
-          <div className="rounded-2xl bg-[var(--surface)] border border-[var(--accent)]/40 p-4 space-y-3">
+          <div className="rounded-2xl liquid-glass border-[var(--accent)]/35 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">
                 Today&apos;s Outreach Batch ({batchItems.length} contacts)
@@ -216,7 +216,7 @@ export default function PeoplePage() {
         )}
 
         {/* Filters */}
-        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 flex flex-wrap items-center gap-2.5">
+        <div className="rounded-2xl liquid-glass p-3.5 flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input

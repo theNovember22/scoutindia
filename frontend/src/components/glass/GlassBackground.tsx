@@ -17,8 +17,9 @@ export function GlassBackground() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg)]"
       >
-        <div className="ambient-blob-a absolute -top-[18%] -left-[12%] h-[56vw] w-[56vw] max-h-[680px] max-w-[680px] rounded-full" />
-        <div className="ambient-blob-b absolute -bottom-[20%] -right-[10%] h-[52vw] w-[52vw] max-h-[640px] max-w-[640px] rounded-full" />
+        <div className="ambient-blob-a absolute -top-[18%] -left-[10%] h-[62vw] w-[62vw] max-h-[760px] max-w-[760px] rounded-full blur-3xl" />
+        <div className="ambient-blob-b absolute -bottom-[20%] -right-[10%] h-[58vw] w-[58vw] max-h-[720px] max-w-[720px] rounded-full blur-3xl" />
+        <div className="ambient-blob-c absolute top-[28%] left-[38%] h-[44vw] w-[44vw] max-h-[560px] max-w-[560px] rounded-full blur-3xl" />
       </div>
 
       {isChromium && (
