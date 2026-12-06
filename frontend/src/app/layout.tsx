@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { WorkspaceProvider } from "@/components/WorkspaceProvider";
+import { GlassBackground } from "@/components/glass";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
-});
-
-const instrumentSerif = Instrument_Serif({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-serif",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -26,6 +21,19 @@ export const metadata: Metadata = {
     "Match your background with 140+ verified Indian startup founders and craft grounded, zero-hallucination cold emails.",
 };
 
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var t = localStorage.getItem('scoutindia_theme');
+    if (t === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -35,10 +43,14 @@ export default function RootLayout({
   const content = (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--accent)]">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--text)]">
+        <GlassBackground />
         <WorkspaceProvider>{children}</WorkspaceProvider>
       </body>
     </html>

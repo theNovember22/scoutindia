@@ -181,15 +181,15 @@ export default function ProfilePage() {
                   className="flex-1 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-sm outline-none"
                 />
                 {isEmailVerified ? (
-                  <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/15 text-emerald-600 shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--border-strong)] text-[var(--text)] shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Verified
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={handleStartOtp}
                     disabled={verifying || !profile.email?.trim()}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] disabled:opacity-50 shrink-0 cursor-pointer"
+                    className="btn-mono-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold disabled:opacity-40 shrink-0 cursor-pointer"
                   >
                     <MailCheck className="w-3.5 h-3.5" />
                     {verifying ? "Sending..." : "Verify email"}

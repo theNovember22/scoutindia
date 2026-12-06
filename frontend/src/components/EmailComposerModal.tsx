@@ -130,13 +130,14 @@ export function EmailComposerModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl"
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: "spring", stiffness: 260, damping: 28 }}
+            className="liquid-glass-strong relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
@@ -251,8 +252,8 @@ export function EmailComposerModal({
                 </label>
                 {confirmedList.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono-code bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono-code bg-[var(--accent-soft)] text-[var(--text)] border border-[var(--border-strong)] font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       {toEmail || confirmedList[0]}
                     </span>
                     {confirmedList.length > 1 && (
@@ -269,21 +270,21 @@ export function EmailComposerModal({
                     )}
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs flex items-center justify-between gap-2">
-                    <span className="text-amber-700 dark:text-amber-300">
+                  <div className="p-3 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--accent-soft)] text-xs flex items-center justify-between gap-2">
+                    <span className="text-[var(--text)] font-medium">
                       Verify your email to send test emails to yourself.
                     </span>
                     <Link
                       href="/profile"
                       onClick={onClose}
-                      className="font-semibold text-[var(--accent)] underline shrink-0"
+                      className="font-semibold text-[var(--text)] underline shrink-0"
                     >
                       Verify email →
                     </Link>
                   </div>
                 )}
-                <p className="mt-1.5 text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <p className="mt-2 text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--text)] shrink-0" strokeWidth={1.5} />
                   Test mode: delivered only to your verified email.
                 </p>
               </div>
@@ -313,7 +314,7 @@ export function EmailComposerModal({
               </div>
 
               {error && (
-                <div className="flex items-center justify-between gap-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 px-3.5 py-2.5 rounded-xl">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text)] bg-[var(--accent-soft)] border border-dashed border-[var(--border-strong)] px-3.5 py-2.5 rounded-2xl">
                   <span>{error}</span>
                   <button
                     type="button"
@@ -339,7 +340,7 @@ export function EmailComposerModal({
                   type="button"
                   onClick={handleSend}
                   disabled={sending || confirmedList.length === 0 || !toEmail.trim()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 disabled:opacity-50 cursor-pointer"
+                  className="btn-mono-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   {sending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { LayoutGrid, MessageSquare, Table as TableIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import type { OutreachItem, OutreachStatus } from "@/lib/types";
+import {
+  GlassButton,
+  GlassPanel,
+  GlassSelect,
+  GlassTextarea,
+  LIQUID_SPRING,
+  MonochromeStatusBadge,
+} from "@/components/glass";
 
 const STATUSES: OutreachStatus[] = [
   "Drafted",
@@ -13,17 +22,6 @@ const STATUSES: OutreachStatus[] = [
   "Closed",
 ];
 
-const STATUS_BADGE: Record<OutreachStatus, string> = {
-  Shortlisted: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300",
-  Drafted: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300",
-  Sent: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
-  Replied: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
-  "Opened/Replied": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
-  "Follow-up": "bg-amber-500/15 text-amber-600 dark:text-amber-300",
-  Meeting: "bg-teal-500/15 text-teal-600 dark:text-teal-300",
-  Closed: "bg-rose-500/15 text-rose-600 dark:text-rose-300",
-};
-
 interface OutreachTrackerProps {
   items: OutreachItem[];
   onUpdated: (updated: OutreachItem) => void;
@@ -31,6 +29,7 @@ interface OutreachTrackerProps {
 }
 
 export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerProps) {
+  const reduced = useReducedMotion();
   const [view, setView] = useState<"kanban" | "table">("kanban");
   const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
@@ -64,85 +63,97 @@ export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerP
     <div className="space-y-6">
       {/* Stats Header */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
-          <p className="text-xs text-[var(--text-muted)]">Total Tracked</p>
-          <p className="text-2xl font-semibold mt-1 tabular-nums">{items.length}</p>
-        </div>
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
+        <GlassPanel className="p-4">
+          <p className="text-xs text-[var(--text-muted)]">Total tracked</p>
+          <p className="text-2xl font-semibold mt-1 tabular-nums tracking-tight">{items.length}</p>
+        </GlassPanel>
+        <GlassPanel className="p-4">
           <p className="text-xs text-[var(--text-muted)]">Contacted</p>
-          <p className="text-2xl font-semibold mt-1 tabular-nums">{contactedCount}</p>
-        </div>
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
+          <p className="text-2xl font-semibold mt-1 tabular-nums tracking-tight">{contactedCount}</p>
+        </GlassPanel>
+        <GlassPanel className="p-4">
           <p className="text-xs text-[var(--text-muted)]">Replies</p>
-          <p className="text-2xl font-semibold mt-1 tabular-nums text-[var(--accent)]">
-            {repliedCount}
-          </p>
-        </div>
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
-          <p className="text-xs text-[var(--text-muted)]">Response Rate</p>
-          <p className="text-2xl font-semibold mt-1 tabular-nums">{responseRate}%</p>
-        </div>
+          <p className="text-2xl font-semibold mt-1 tabular-nums tracking-tight">{repliedCount}</p>
+        </GlassPanel>
+        <GlassPanel className="p-4">
+          <p className="text-xs text-[var(--text-muted)]">Response rate</p>
+          <p className="text-2xl font-semibold mt-1 tabular-nums tracking-tight">{responseRate}%</p>
+        </GlassPanel>
       </div>
 
       {/* View Switcher */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Outreach Pipeline</h2>
-        <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+        <h2 className="text-lg font-semibold tracking-tight">Outreach pipeline</h2>
+        <div className="liquid-glass-pill inline-flex rounded-2xl p-1 gap-1">
           <button
             type="button"
             onClick={() => setView("kanban")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-              view === "kanban"
-                ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
-                : "text-[var(--text-muted)]"
+            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+              view === "kanban" ? "text-[var(--primary-text)]" : "text-[var(--text-muted)]"
             }`}
           >
-            <LayoutGrid className="w-3.5 h-3.5" /> Board
+            {view === "kanban" && (
+              <motion.span
+                layoutId="pipeline-view-pill"
+                transition={reduced ? { duration: 0 } : LIQUID_SPRING}
+                className="btn-mono-primary absolute inset-0 rounded-xl"
+              />
+            )}
+            <LayoutGrid className="relative z-10 w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="relative z-10">Board</span>
           </button>
           <button
             type="button"
             onClick={() => setView("table")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-              view === "table"
-                ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
-                : "text-[var(--text-muted)]"
+            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+              view === "table" ? "text-[var(--primary-text)]" : "text-[var(--text-muted)]"
             }`}
           >
-            <TableIcon className="w-3.5 h-3.5" /> Table
+            {view === "table" && (
+              <motion.span
+                layoutId="pipeline-view-pill"
+                transition={reduced ? { duration: 0 } : LIQUID_SPRING}
+                className="btn-mono-primary absolute inset-0 rounded-xl"
+              />
+            )}
+            <TableIcon className="relative z-10 w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="relative z-10">Table</span>
           </button>
         </div>
       </div>
 
       {items.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]">
-          <MessageSquare className="w-8 h-8 mx-auto text-[var(--text-muted)] mb-3" />
+        <GlassPanel className="p-12 text-center border-dashed">
+          <MessageSquare className="w-8 h-8 mx-auto text-[var(--text-muted)] mb-3" strokeWidth={1.5} />
           <p className="text-sm font-medium">No outreach tracked yet</p>
           <p className="text-xs text-[var(--text-muted)] mt-1">
             Draft and send a test email to any matched founder to start tracking your pipeline.
           </p>
-        </div>
+        </GlassPanel>
       ) : view === "kanban" ? (
         <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
           {STATUSES.map((status) => {
             const colItems = items.filter((i) => i.status === status);
             return (
-              <div
+              <GlassPanel
                 key={status}
-                className="rounded-2xl bg-[var(--surface-muted)]/60 border border-[var(--border)] p-3 space-y-3 min-h-[240px]"
+                variant="solid"
+                className="p-3 space-y-3 min-h-[240px]"
               >
                 <div className="flex items-center justify-between px-1">
-                  <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${STATUS_BADGE[status]}`}>
-                    {status}
-                  </span>
+                  <MonochromeStatusBadge status={status} />
                   <span className="text-xs text-[var(--text-muted)] tabular-nums">
                     {colItems.length}
                   </span>
                 </div>
+
                 <div className="space-y-2.5">
                   {colItems.map((item) => (
-                    <div
+                    <motion.div
                       key={item.id}
-                      className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 shadow-xs"
+                      layout={!reduced}
+                      transition={LIQUID_SPRING}
+                      className="liquid-glass p-3.5 rounded-2xl space-y-2"
                     >
                       <div>
                         <p className="text-sm font-semibold leading-tight">{item.person_name}</p>
@@ -150,10 +161,10 @@ export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerP
                           {item.company_name} · {item.company_sector}
                         </p>
                       </div>
-                      <select
+                      <GlassSelect
                         value={item.status}
                         onChange={(e) => handleStatusChange(item, e.target.value as OutreachStatus)}
-                        className="w-full text-xs px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] outline-none"
+                        className="!py-1.5 !px-2.5 !text-xs !rounded-xl"
                         aria-label={`Change status for ${item.person_name}`}
                       >
                         {STATUSES.map((s) => (
@@ -161,31 +172,31 @@ export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerP
                             {s}
                           </option>
                         ))}
-                      </select>
+                      </GlassSelect>
 
                       {editingNotesId === item.id ? (
                         <div className="space-y-1.5">
-                          <textarea
+                          <GlassTextarea
                             rows={2}
                             value={notesDraft}
                             onChange={(e) => setNotesDraft(e.target.value)}
-                            className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] outline-none"
+                            className="!text-xs !p-2 !rounded-xl"
                           />
                           <div className="flex justify-end gap-1.5">
-                            <button
-                              type="button"
+                            <GlassButton
+                              variant="ghost"
+                              size="sm"
                               onClick={() => setEditingNotesId(null)}
-                              className="text-[11px] px-2 py-1 rounded text-[var(--text-muted)]"
                             >
                               Cancel
-                            </button>
-                            <button
-                              type="button"
+                            </GlassButton>
+                            <GlassButton
+                              variant="primary"
+                              size="sm"
                               onClick={() => handleSaveNotes(item)}
-                              className="text-[11px] px-2.5 py-1 rounded bg-[var(--accent)] text-[var(--accent-contrast)]"
                             >
                               Save
-                            </button>
+                            </GlassButton>
                           </div>
                         </div>
                       ) : (
@@ -200,27 +211,27 @@ export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerP
                           {item.notes ? item.notes : "+ Add note..."}
                         </button>
                       )}
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
-              </div>
+              </GlassPanel>
             );
           })}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+        <GlassPanel variant="solid" className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--border)] text-xs uppercase text-[var(--text-muted)]">
+            <thead className="border-b border-[var(--border)] text-xs text-[var(--text-muted)]">
               <tr>
-                <th className="px-4 py-3">Founder</th>
-                <th className="px-4 py-3">Company</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Notes</th>
+                <th className="px-4 py-3 font-medium">Founder</th>
+                <th className="px-4 py-3 font-medium">Company</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Notes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {items.map((item) => (
-                <tr key={item.id}>
+                <tr key={item.id} className="hover:bg-[var(--accent-soft)]/50 transition-colors">
                   <td className="px-4 py-3">
                     <p className="font-medium">{item.person_name}</p>
                     <p className="text-xs text-[var(--text-muted)]">{item.person_role}</p>
@@ -230,17 +241,17 @@ export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerP
                     <p className="text-xs text-[var(--text-muted)]">{item.company_sector}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <select
+                    <GlassSelect
                       value={item.status}
                       onChange={(e) => handleStatusChange(item, e.target.value as OutreachStatus)}
-                      className="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] outline-none"
+                      className="!w-auto !text-xs !px-2.5 !py-1.5 !rounded-xl"
                     >
                       {STATUSES.map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
                       ))}
-                    </select>
+                    </GlassSelect>
                   </td>
                   <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
                     {item.notes || "—"}
@@ -249,7 +260,7 @@ export function OutreachTracker({ items, onUpdated, onNotify }: OutreachTrackerP
               ))}
             </tbody>
           </table>
-        </div>
+        </GlassPanel>
       )}
     </div>
   );

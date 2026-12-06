@@ -380,7 +380,7 @@ export default function AccountPage() {
                       >
                         <span>
                           {ta.email}{" "}
-                          <span className={`ml-1.5 text-[10px] px-2 py-0.5 rounded-full ${ta.confirmed ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}>
+                          <span className={`ml-1.5 text-[10px] px-2 py-0.5 rounded-full font-medium ${ta.confirmed ? "btn-mono-primary" : "border border-dashed border-[var(--border-strong)] text-[var(--text-muted)]"}`}>
                             {ta.confirmed ? "Confirmed" : "Pending code"}
                           </span>
                         </span>
@@ -390,7 +390,7 @@ export default function AccountPage() {
                             await api.deleteTestAddress(ta.id);
                             setTestAddresses((prev) => prev.filter((x) => x.id !== ta.id));
                           }}
-                          className="text-rose-500 hover:underline text-[11px] cursor-pointer"
+                          className="text-[var(--text-muted)] hover:text-[var(--text)] hover:underline text-[11px] cursor-pointer"
                         >
                           Remove
                         </button>
@@ -440,7 +440,7 @@ export default function AccountPage() {
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 cursor-pointer"
+                  className="btn-mono-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Delete my profile and outreach history
                 </button>

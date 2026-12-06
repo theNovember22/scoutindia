@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 interface ScoreRingProps {
   score: number;
@@ -8,17 +8,20 @@ interface ScoreRingProps {
 }
 
 export function ScoreRing({ score, size = 54 }: ScoreRingProps) {
+  const reduced = useReducedMotion();
   const strokeWidth = 4;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.min(100, Math.max(0, score)) / 100) * circumference;
+  const clamped = Math.min(100, Math.max(0, score));
+  const offset = circumference - (clamped / 100) * circumference;
 
-  const color =
-    score >= 70
-      ? "var(--accent)"
-      : score >= 45
-      ? "#d97706"
-      : "var(--text-muted)";
+  // Monochrome intensity via stroke & opacity rather than hue
+  const strokeColor =
+    clamped >= 70
+      ? "var(--text)"
+      : clamped >= 45
+        ? "var(--text-muted)"
+        : "var(--text-subtle)";
 
   return (
     <div
@@ -40,16 +43,19 @@ export function ScoreRing({ score, size = 54 }: ScoreRingProps) {
           cy={size / 2}
           r={radius}
           fill="transparent"
-          stroke={color}
+          stroke={strokeColor}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
+          initial={{ strokeDashoffset: reduced ? offset : circumference }}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
+          transition={reduced ? { duration: 0 } : { duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
         />
       </svg>
-      <span className="absolute text-xs font-semibold tabular-nums" style={{ color }}>
+      <span
+        className="absolute text-xs font-semibold tabular-nums tracking-tight"
+        style={{ color: strokeColor }}
+      >
         {score}
       </span>
     </div>

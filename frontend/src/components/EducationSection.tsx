@@ -275,7 +275,7 @@ function EducationCardFields({
       </label>
 
       {error && (
-        <p role="alert" className="text-xs text-red-500 font-medium">
+        <p role="alert" className="text-xs font-semibold border border-dashed border-[var(--border-strong)] bg-[var(--accent-soft)] px-3 py-2 rounded-xl">
           {error}
         </p>
       )}

@@ -182,8 +182,8 @@ function MessagesInner() {
                   {activeContact.role} · {activeContact.company.name} · Status: <strong>{threadStatus}</strong>
                 </p>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-amber-500/10 text-amber-700 dark:text-amber-300">
-                <ShieldCheck className="w-3.5 h-3.5" /> Test mode only
+              <div className="liquid-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-[var(--text)] border border-dashed border-[var(--border-strong)]">
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} /> Test mode only
               </div>
             </div>
 

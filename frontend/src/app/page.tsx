@@ -114,17 +114,17 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Test Mode
+            <span className="liquid-glass-pill hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-[var(--text)] border border-dashed border-[var(--border-strong)]">
+              <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+              Test mode
             </span>
             {profile && (
               <button
                 type="button"
                 onClick={() => router.push("/dashboard")}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                className="btn-mono-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                Open Workspace
+                Open workspace
               </button>
             )}
             <AuthHeaderControls clerkEnabled={clerkEnabled} />
@@ -138,13 +138,13 @@ export default function LandingPage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center space-y-5"
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)]">
-            <Sparkles className="w-3.5 h-3.5" />
-            Indian Startup Outreach Workspace · Zero Paid APIs
+          <div className="liquid-glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium text-[var(--text)]">
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Indian startup outreach workspace · Zero paid APIs
           </div>
-          <h1 className="font-serif-display text-4xl sm:text-6xl tracking-tight leading-[1.08]">
+          <h1 className="font-serif-display text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.06]">
             Find the right Indian startup founders — and write emails grounded in{" "}
-            <span className="italic text-[var(--accent)]">real</span> shared facts.
+            <span className="underline decoration-2 underline-offset-4">real</span> shared facts.
           </h1>
           <p className="text-base text-[var(--text-muted)] max-w-2xl mx-auto">
             Upload your CV, review your ranked matches across{" "}
@@ -156,18 +156,18 @@ export default function LandingPage() {
               type="button"
               onClick={handleDemo}
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 shadow-lg shadow-[var(--accent)]/20 cursor-pointer disabled:opacity-60"
+              className="btn-mono-primary inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-semibold cursor-pointer disabled:opacity-40"
             >
-              <Sparkles className="w-4 h-4" />
-              {submitting ? "Loading..." : "Try with Sample CV (30s Demo)"}
-              <ArrowRight className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+              {submitting ? "Loading..." : "Try with sample CV (30s demo)"}
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </motion.div>
 
         {/* How test mode works */}
-        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] px-5 py-4 flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+        <div className="liquid-glass rounded-3xl px-5 py-4 flex items-start gap-3 border border-dashed border-[var(--border-strong)]">
+          <ShieldCheck className="w-5 h-5 text-[var(--text)] shrink-0 mt-0.5" strokeWidth={1.5} />
           <div className="text-xs leading-relaxed">
             <p className="font-semibold text-[var(--text)]">How test mode works</p>
             <p className="text-[var(--text-muted)] mt-0.5">
@@ -176,20 +176,20 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="liquid-glass rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-                Get Started
+              <span className="text-xs font-semibold text-[var(--text-muted)]">
+                Get started
               </span>
-              <h2 className="text-xl font-semibold mt-0.5">Upload your CV or fill manually</h2>
+              <h2 className="text-xl font-semibold tracking-tight mt-0.5">Upload your CV or fill manually</h2>
             </div>
-            <div className="inline-flex rounded-xl bg-[var(--surface-muted)] p-1 border border-[var(--border)]">
+            <div className="liquid-glass-pill inline-flex rounded-2xl p-1">
               <button
                 type="button"
                 onClick={() => setMode("upload")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                  mode === "upload" ? "bg-[var(--surface)] shadow-xs" : "text-[var(--text-muted)]"
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+                  mode === "upload" ? "btn-mono-primary font-semibold" : "text-[var(--text-muted)]"
                 }`}
               >
                 Upload CV (PDF/DOCX)
@@ -197,11 +197,11 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => setMode("manual")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                  mode === "manual" ? "bg-[var(--surface)] shadow-xs" : "text-[var(--text-muted)]"
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+                  mode === "manual" ? "btn-mono-primary font-semibold" : "text-[var(--text-muted)]"
                 }`}
               >
-                Manual Form
+                Manual form
               </button>
             </div>
           </div>
@@ -245,7 +245,7 @@ export default function LandingPage() {
                 />
               </label>
               {uploadError && (
-                <p className="text-xs text-red-500 bg-red-500/10 border border-red-500/20 px-3.5 py-2.5 rounded-xl">
+                <p className="text-xs font-semibold text-[var(--text)] bg-[var(--accent-soft)] border border-dashed border-[var(--border-strong)] px-3.5 py-2.5 rounded-2xl">
                   {uploadError}
                 </p>
               )}
@@ -285,7 +285,7 @@ export default function LandingPage() {
                 <button
                   type="submit"
                   disabled={submitting || hasEducationErrors(manualEdu)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-[var(--accent-contrast)] disabled:opacity-50 cursor-pointer"
+                  className="btn-mono-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   Continue to People
                   <ArrowRight className="w-4 h-4" />

@@ -265,17 +265,17 @@ export default function PeoplePage() {
         {matchesLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-44 rounded-2xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />
+              <div key={n} className="h-44 rounded-3xl skeleton-shimmer border border-[var(--border)]" />
             ))}
           </div>
         ) : matchesError ? (
-          <div className="p-10 text-center rounded-2xl border border-red-500/30 bg-red-500/5 space-y-3">
-            <p className="text-sm font-semibold text-red-500">Failed to load matches: {matchesError}</p>
+          <div className="liquid-glass p-10 text-center rounded-3xl border border-dashed border-[var(--border-strong)] space-y-3">
+            <p className="text-sm font-semibold text-[var(--text)]">Failed to load matches: {matchesError}</p>
             <div className="flex justify-center gap-3">
               <button
                 type="button"
                 onClick={() => refreshMatches(profile)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                className="btn-mono-primary px-4 py-2 rounded-2xl text-xs font-semibold cursor-pointer"
               >
                 Retry
               </button>
@@ -283,7 +283,7 @@ export default function PeoplePage() {
                 href={`${API_BASE}/api/health`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-xl text-xs border border-[var(--border)]"
+                className="liquid-glass-pill px-4 py-2 rounded-2xl text-xs font-medium"
               >
                 Check /api/health
               </a>
@@ -314,7 +314,7 @@ export default function PeoplePage() {
               return (
                 <div
                   key={m.person_id}
-                  className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 flex flex-col justify-between gap-3 hover:border-[var(--accent)]/50 transition"
+                  className="liquid-glass rounded-3xl p-5 flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] transition"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
@@ -324,7 +324,7 @@ export default function PeoplePage() {
                           <button
                             type="button"
                             onClick={() => setDrawerMatch(m)}
-                            className="font-semibold text-base hover:underline text-left cursor-pointer"
+                            className="font-semibold text-base tracking-tight hover:underline text-left cursor-pointer"
                           >
                             {m.name}
                           </button>
@@ -337,9 +337,9 @@ export default function PeoplePage() {
                         type="button"
                         onClick={() => toggleSelect(m.person_id)}
                         aria-label={`Select ${m.name}`}
-                        className="p-1 text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer"
+                        className="p-1 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
                       >
-                        {checked ? <CheckSquare className="w-4 h-4 text-[var(--accent)]" /> : <Square className="w-4 h-4" />}
+                        {checked ? <CheckSquare className="w-4 h-4 text-[var(--text)]" strokeWidth={1.5} /> : <Square className="w-4 h-4" strokeWidth={1.5} />}
                       </button>
                     </div>
 
@@ -347,7 +347,7 @@ export default function PeoplePage() {
                       {m.reasons.slice(0, 2).map((r) => (
                         <span
                           key={r}
-                          className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                          className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] border border-[var(--border)] text-[var(--text)] font-medium"
                         >
                           {r}
                         </span>
@@ -366,16 +366,16 @@ export default function PeoplePage() {
                       <button
                         type="button"
                         onClick={() => setDrawerMatch(m)}
-                        className="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                        className="liquid-glass-pill px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
                       >
-                        Quick View
+                        Quick view
                       </button>
                       <button
                         type="button"
                         onClick={() => setComposerMatch(m)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                        className="btn-mono-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                       >
-                        <Mail className="w-3.5 h-3.5" />
+                        <Mail className="w-3.5 h-3.5" strokeWidth={1.5} />
                         Write email
                       </button>
                     </div>

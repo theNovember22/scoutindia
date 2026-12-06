@@ -3,11 +3,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  AlertCircle,
   Bell,
   Bug,
   Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Kanban,
@@ -15,13 +17,21 @@ import {
   MessageSquare,
   MessageSquarePlus,
   Moon,
-  ShieldCheck,
   Sun,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import {
+  GlassButton,
+  GlassModal,
+  GlassTextarea,
+  LIQUID_SPRING,
+  TestModePill,
+  pageTransitionVariants,
+  reducedPageVariants,
+} from "@/components/glass";
 
 const NAV_ITEMS = [
   { id: "dashboard", href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -35,7 +45,9 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { clerkEnabled, authUser, profile, health, dark, toggleDark, toast, notify, outreach } = useWorkspace();
+  const reduced = useReducedMotion();
+  const { clerkEnabled, authUser, profile, health, dark, toggleDark, toast, notify, outreach } =
+    useWorkspace();
 
   const [collapsed, setCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -106,196 +118,211 @@ export function AppShell({ children }: { children: ReactNode }) {
     "Guest User"
   ).replace(/[\s\-–—]+$/, "");
   const totalContacts = health?.people_count ?? 1158;
+  const isErrorToast = Boolean(
+    toast && /fail|error|invalid|block|unable/i.test(toast)
+  );
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-screen flex text-[var(--text)]">
       {/* Desktop Left Sidebar */}
-      <aside
-        className={`hidden md:flex flex-col justify-between sticky top-0 h-screen border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 shrink-0 ${
-          collapsed ? "w-[72px]" : "w-60"
-        }`}
+      <motion.aside
+        animate={{ width: collapsed ? 76 : 248 }}
+        transition={reduced ? { duration: 0 } : LIQUID_SPRING}
+        className="hidden md:flex flex-col justify-between sticky top-0 h-screen p-3 shrink-0 z-30"
       >
-        <div className="p-3 space-y-4">
-          {/* Logo + Collapse Chevron */}
-          <div className="flex items-center justify-between gap-2 px-1 pt-1">
-            <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center font-bold text-sm shrink-0">
-                S
-              </div>
-              {!collapsed && (
-                <div className="truncate">
-                  <span className="font-semibold text-sm block leading-none">
-                    ScoutIndia
-                  </span>
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    {totalContacts.toLocaleString()} contacts
-                  </span>
+        <div className="liquid-glass rounded-3xl h-full flex flex-col justify-between p-3">
+          <div className="space-y-4">
+            {/* Logo + Collapse Chevron */}
+            <div className="flex items-center justify-between gap-2 px-1 pt-1">
+              <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+                <div className="btn-mono-primary w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
+                  S
                 </div>
-              )}
-            </Link>
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-[var(--text-muted)] cursor-pointer"
-            >
-              {collapsed ? (
-                <ChevronRight className="w-4 h-4" />
-              ) : (
-                <ChevronLeft className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-
-          {!collapsed && (
-            <div className="mx-1 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>Test mode active</span>
-            </div>
-          )}
-
-          {/* Nav Links */}
-          <nav className="space-y-1" aria-label="Primary navigation">
-            {NAV_ITEMS.map(({ id, href, label, icon: Icon }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
-              return (
-                <Link
-                  key={id}
-                  id={`sidebar-nav-${id}`}
-                  href={href}
-                  title={collapsed ? label : undefined}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
-                    active
-                      ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold"
-                      : "text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!collapsed && <span>{label}</span>}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Bottom Sidebar Controls */}
-        <div className="p-3 border-t border-[var(--border)] space-y-2">
-          {clerkEnabled && !authUser.isSignedIn ? (
-            <button
-              type="button"
-              onClick={() => authUser.openSignIn()}
-              className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--surface-muted)] transition text-left cursor-pointer"
-            >
-              <div className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center text-xs font-semibold shrink-0">
-                ?
-              </div>
-              {!collapsed && (
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold truncate">Sign in / Register</p>
-                  <p className="text-[11px] text-[var(--text-muted)]">Sync your account</p>
-                </div>
-              )}
-            </button>
-          ) : (
-            <Link
-              href="/account"
-              className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--surface-muted)] transition ${
-                pathname === "/account" ? "bg-[var(--surface-muted)]" : ""
-              }`}
-            >
-              {authUser.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={authUser.imageUrl}
-                  alt={displayName}
-                  className="w-7 h-7 rounded-full object-cover shrink-0"
-                />
-              ) : (
-                <div className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center text-xs font-semibold shrink-0">
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-              )}
-              {!collapsed && (
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold truncate">{displayName}</p>
-                  <p className="text-[11px] text-[var(--text-muted)] truncate">
-                    {authUser.email || "My account"}
-                  </p>
-                </div>
-              )}
-            </Link>
-          )}
-
-          <div className={`flex items-center ${collapsed ? "flex-col gap-1" : "justify-between px-1"}`}>
-            <button
-              type="button"
-              onClick={toggleDark}
-              aria-label="Toggle dark mode"
-              className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-[var(--text-muted)] cursor-pointer"
-              title="Toggle theme"
-            >
-              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <div className="relative">
+                {!collapsed && (
+                  <div className="truncate">
+                    <span className="font-semibold text-sm tracking-tight block leading-none">
+                      ScoutIndia
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      {totalContacts.toLocaleString()} contacts
+                    </span>
+                  </div>
+                )}
+              </Link>
               <button
                 type="button"
-                onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Notifications"
-                className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-[var(--text-muted)] cursor-pointer relative"
-                title="Notifications"
+                onClick={toggleCollapsed}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
               >
-                <Bell className="w-4 h-4" />
-                {outreach.length > 0 && (
-                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+                {collapsed ? (
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                ) : (
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                 )}
               </button>
-              {notifOpen && (
-                <div className="absolute bottom-10 left-0 w-64 p-3 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-xl z-50 text-xs space-y-2">
-                  <div className="flex items-center justify-between font-semibold">
-                    <span>Notifications</span>
-                    <button onClick={() => setNotifOpen(false)} className="text-[var(--text-muted)]">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <p className="text-[var(--text-muted)]">
-                    {outreach.length === 0
-                      ? "No outreach activity yet."
-                      : `${outreach.length} contact(s) tracked in your pipeline.`}
-                  </p>
-                </div>
-              )}
             </div>
-            <button
-              type="button"
-              onClick={() => setFeedbackKind("bug")}
-              aria-label="Report a bug"
-              className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-[var(--text-muted)] cursor-pointer"
-              title="Report bug"
-            >
-              <Bug className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setFeedbackKind("feedback")}
-              aria-label="Send feedback"
-              className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-[var(--text-muted)] cursor-pointer"
-              title="Send feedback"
-            >
-              <MessageSquarePlus className="w-4 h-4" />
-            </button>
+
+            {!collapsed && (
+              <div className="px-0.5">
+                <TestModePill label="Test mode active" className="w-full justify-center" />
+              </div>
+            )}
+
+            {/* Nav Links with gliding layoutId pill */}
+            <nav className="space-y-1" aria-label="Primary navigation">
+              {NAV_ITEMS.map(({ id, href, label, icon: Icon }) => {
+                const active = pathname === href || pathname.startsWith(`${href}/`);
+                return (
+                  <Link
+                    key={id}
+                    id={`sidebar-nav-${id}`}
+                    href={href}
+                    title={collapsed ? label : undefined}
+                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-colors ${
+                      active
+                        ? "text-[var(--primary-text)] font-semibold"
+                        : "text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={reduced ? { duration: 0 } : LIQUID_SPRING}
+                        className="btn-mono-primary absolute inset-0 rounded-2xl"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    {!collapsed && <span className="relative z-10">{label}</span>}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Bottom Sidebar Controls */}
+          <div className="pt-3 border-t border-[var(--border)] space-y-2">
+            {clerkEnabled && !authUser.isSignedIn ? (
+              <button
+                type="button"
+                onClick={() => authUser.openSignIn()}
+                className="w-full flex items-center gap-2.5 p-2 rounded-2xl hover:bg-[var(--accent-soft)] transition text-left cursor-pointer"
+              >
+                <div className="btn-mono-primary w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0">
+                  ?
+                </div>
+                {!collapsed && (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold truncate">Sign in</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">Sync your account</p>
+                  </div>
+                )}
+              </button>
+            ) : (
+              <Link
+                href="/account"
+                className={`flex items-center gap-2.5 p-2 rounded-2xl hover:bg-[var(--accent-soft)] transition ${
+                  pathname === "/account" ? "bg-[var(--accent-soft)]" : ""
+                }`}
+              >
+                {authUser.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={authUser.imageUrl}
+                    alt={displayName}
+                    className="w-7 h-7 rounded-full object-cover shrink-0 grayscale"
+                  />
+                ) : (
+                  <div className="btn-mono-primary w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0">
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                {!collapsed && (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold truncate">{displayName}</p>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">
+                      {authUser.email || "My account"}
+                    </p>
+                  </div>
+                )}
+              </Link>
+            )}
+
+            <div className={`flex items-center ${collapsed ? "flex-col gap-1" : "justify-between px-1"}`}>
+              <button
+                type="button"
+                onClick={toggleDark}
+                aria-label="Toggle dark mode"
+                className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                title="Toggle theme"
+              >
+                {dark ? <Sun className="w-4 h-4" strokeWidth={1.5} /> : <Moon className="w-4 h-4" strokeWidth={1.5} />}
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((o) => !o)}
+                  aria-label="Notifications"
+                  className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer relative"
+                  title="Notifications"
+                >
+                  <Bell className="w-4 h-4" strokeWidth={1.5} />
+                  {outreach.length > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--text)]" />
+                  )}
+                </button>
+                {notifOpen && (
+                  <div className="liquid-glass-strong absolute bottom-10 left-0 w-64 p-3.5 rounded-2xl z-50 text-xs space-y-2">
+                    <div className="flex items-center justify-between font-semibold">
+                      <span>Notifications</span>
+                      <button
+                        onClick={() => setNotifOpen(false)}
+                        aria-label="Close notifications"
+                        className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                    <p className="text-[var(--text-muted)]">
+                      {outreach.length === 0
+                        ? "No outreach activity yet."
+                        : `${outreach.length} contact(s) tracked in your pipeline.`}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackKind("bug")}
+                aria-label="Report a bug"
+                className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                title="Report bug"
+              >
+                <Bug className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeedbackKind("feedback")}
+                aria-label="Send feedback"
+                className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                title="Send feedback"
+              >
+                <MessageSquarePlus className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
           </div>
         </div>
-      </aside>
+      </motion.aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-0">
         {/* Mobile Top Bar */}
-        <header className="md:hidden sticky top-0 z-40 h-14 px-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between">
+        <header className="md:hidden sticky top-2 z-40 mx-3 mt-2 h-13 px-3.5 rounded-2xl liquid-glass flex items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center font-bold text-xs">
+            <div className="btn-mono-primary w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs">
               S
             </div>
-            <span className="font-semibold text-sm">ScoutIndia</span>
+            <span className="font-semibold text-sm tracking-tight">ScoutIndia</span>
           </Link>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-[var(--text-muted)]">
@@ -305,13 +332,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={toggleDark}
               aria-label="Toggle dark mode"
-              className="p-1.5 rounded-lg border border-[var(--border)]"
+              className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text)] cursor-pointer"
             >
-              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {dark ? <Sun className="w-4 h-4" strokeWidth={1.5} /> : <Moon className="w-4 h-4" strokeWidth={1.5} />}
             </button>
             <Link
               href="/account"
-              className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center text-xs font-semibold"
+              aria-label="Account"
+              className="btn-mono-primary w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold"
             >
               {displayName.charAt(0).toUpperCase()}
             </Link>
@@ -321,19 +349,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18 }}
+            variants={reduced ? reducedPageVariants : pageTransitionVariants}
+            initial="hidden"
+            animate="visible"
           >
             {children}
           </motion.div>
         </main>
       </div>
 
-      {/* Mobile Bottom Nav */}
+      {/* Mobile Floating Glass Bottom Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-around py-1.5"
+        className="md:hidden fixed bottom-3 inset-x-3 z-40 liquid-glass-strong rounded-3xl flex items-center justify-around py-1.5 px-2"
       >
         {NAV_ITEMS.slice(0, 5).map(({ id, href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -341,72 +369,92 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={id}
               href={href}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
-                active ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
+              className={`relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[10px] font-medium transition-colors ${
+                active ? "text-[var(--primary-text)]" : "text-[var(--text-muted)]"
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{label}</span>
+              {active && (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  transition={reduced ? { duration: 0 } : LIQUID_SPRING}
+                  className="btn-mono-primary absolute inset-0 rounded-2xl"
+                />
+              )}
+              <Icon className="relative z-10 w-4 h-4" strokeWidth={1.5} />
+              <span className="relative z-10">{label}</span>
             </Link>
           );
         })}
       </nav>
 
       {/* Bug / Feedback Modal */}
-      <AnimatePresence>
-        {feedbackKind && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-            <div className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold capitalize">
-                  {feedbackKind === "bug" ? "Report a bug" : "Share feedback"}
-                </h3>
-                <button onClick={() => setFeedbackKind(null)}>
-                  <X className="w-4 h-4 text-[var(--text-muted)]" />
-                </button>
-              </div>
-              <textarea
-                rows={4}
-                value={feedbackText}
-                onChange={(e) => setFeedbackText(e.target.value)}
-                placeholder="Tell us what happened or what could be better..."
-                className="w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs outline-none"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFeedbackKind(null)}
-                  className="px-3 py-1.5 rounded-lg text-xs text-[var(--text-muted)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFeedbackKind(null);
-                    setFeedbackText("");
-                    notify("Thanks! Feedback logged locally.");
-                  }}
-                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-contrast)]"
-                >
-                  Submit
-                </button>
-              </div>
-            </div>
+      <GlassModal
+        open={Boolean(feedbackKind)}
+        onClose={() => setFeedbackKind(null)}
+        maxWidthClass="max-w-md"
+        ariaLabel={feedbackKind === "bug" ? "Report a bug" : "Share feedback"}
+      >
+        <div className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold tracking-tight">
+              {feedbackKind === "bug" ? "Report a bug" : "Share feedback"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setFeedbackKind(null)}
+              aria-label="Close"
+              className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] cursor-pointer"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
           </div>
-        )}
-      </AnimatePresence>
+          <GlassTextarea
+            rows={4}
+            value={feedbackText}
+            onChange={(e) => setFeedbackText(e.target.value)}
+            placeholder="Tell us what happened or what could be better..."
+          />
+          <div className="flex justify-end gap-2">
+            <GlassButton variant="ghost" size="sm" onClick={() => setFeedbackKind(null)}>
+              Cancel
+            </GlassButton>
+            <GlassButton
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setFeedbackKind(null);
+                setFeedbackText("");
+                notify("Thanks! Feedback logged locally.");
+              }}
+            >
+              Submit
+            </GlassButton>
+          </div>
+        </div>
+      </GlassModal>
 
-      {/* Toast */}
+      {/* Monochrome Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            className="fixed bottom-16 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[var(--text)] text-[var(--surface)] text-xs font-medium shadow-xl"
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
+            animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
+            transition={LIQUID_SPRING}
+            role="status"
+            aria-live="polite"
+            className={`fixed bottom-20 md:bottom-5 right-5 z-50 liquid-glass-strong px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2 ${
+              isErrorToast
+                ? "border border-dashed border-[var(--border-strong)]"
+                : "border border-solid border-[var(--border-strong)]"
+            }`}
           >
-            {toast}
+            {isErrorToast ? (
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+            )}
+            <span>{toast}</span>
           </motion.div>
         )}
       </AnimatePresence>

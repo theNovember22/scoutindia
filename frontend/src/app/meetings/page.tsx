@@ -225,7 +225,7 @@ export default function MeetingsPage() {
                           type="button"
                           onClick={() => handleDelete(m.id)}
                           aria-label="Delete meeting"
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                          className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--accent-soft)] cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
