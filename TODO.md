@@ -43,15 +43,15 @@
 - [x] Commit Phase 4
 
 ## Phase 5: Deployment Config
-- [ ] Add `render.yaml` and `vercel.json`
-- [ ] Verify production build & CORS config
-- [ ] Deploy or prepare exact deployment steps & env vars
-- [ ] Commit Phase 5
+- [x] Add `render.yaml` and `vercel.json`
+- [x] Verify production build & CORS config
+- [x] Deploy or prepare exact deployment steps & env vars
+- [x] Commit Phase 5
 
 ## Phase 6: End-to-End Verification
-- [ ] Run full E2E flow with bundled sample CV (upload -> match -> profile -> draft -> test send -> outreach)
-- [ ] Fix any bugs discovered
-- [ ] Commit Phase 6
+- [x] Run full E2E flow with bundled sample CV (upload -> match -> profile -> draft -> test send -> outreach)
+- [x] Fix any bugs discovered
+- [x] Commit Phase 6
 
 ## Phase 7: Documentation
 - [ ] Complete `/docs/METHODOLOGY.md` with exact required headings
