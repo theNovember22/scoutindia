@@ -158,7 +158,7 @@ export default function LandingPage() {
               disabled={submitting}
               className="btn-mono-primary inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-semibold cursor-pointer disabled:opacity-40"
             >
-              <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+              <Sparkles className="w-4 h-4" strokeWidth={1.5}/>
               {submitting ? "Loading..." : "Try with sample CV (30s demo)"}
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
