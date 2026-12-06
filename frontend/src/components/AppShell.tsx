@@ -125,10 +125,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex text-[var(--text)]">
       {/* Desktop Left Sidebar */}
-      <motion.aside
-        animate={{ width: collapsed ? 76 : 248 }}
-        transition={reduced ? { duration: 0 } : LIQUID_SPRING}
-        className="hidden md:flex flex-col justify-between sticky top-0 h-screen p-3 shrink-0 z-30"
+      <aside
+        className={`hidden md:flex flex-col justify-between sticky top-0 h-screen p-3 shrink-0 z-30 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          collapsed ? "w-[76px]" : "w-[248px]"
+        }`}
       >
         <div className="liquid-glass rounded-3xl h-full flex flex-col justify-between p-3">
           <div className="space-y-4">
@@ -179,17 +179,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     id={`sidebar-nav-${id}`}
                     href={href}
                     title={collapsed ? label : undefined}
-                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-colors ${
+                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all duration-150 ${
                       active
-                        ? "text-[var(--primary-text)] font-semibold"
-                        : "text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--text)]"
+                        ? "text-[var(--text)] font-semibold"
+                        : "text-[var(--text-muted)] hover:bg-white/50 dark:hover:bg-white/10 hover:text-[var(--text)] hover:shadow-xs"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-pill"
-                        transition={reduced ? { duration: 0 } : LIQUID_SPRING}
-                        className="btn-mono-primary absolute inset-0 rounded-2xl"
+                        transition={reduced ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        className="liquid-glass-pill absolute inset-0 rounded-2xl border border-white/90 dark:border-white/25"
                       />
                     )}
                     <Icon className="relative z-10 w-4 h-4 shrink-0" strokeWidth={1.5} />
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-      </motion.aside>
+      </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-0">

@@ -105,10 +105,11 @@ export default function DashboardPage() {
               Outreach overview for {profile.name.replace(/[\s\-–—]+$/, "")}
             </p>
           </div>
-          <Link href="/people">
-            <GlassButton variant="primary" magnetic>
-              Open people <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </GlassButton>
+          <Link
+            href="/people"
+            className="btn-action-blue inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold"
+          >
+            Open people <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </Link>
         </div>
 
@@ -148,14 +149,18 @@ export default function DashboardPage() {
               <h2 className="text-sm font-semibold tracking-tight">Weekly outreach activity</h2>
               <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[var(--text)] inline-block" /> Sent
+                  <span
+                    className="w-2.5 h-2.5 rounded-sm inline-block"
+                    style={{ background: "linear-gradient(180deg, #fb923c 0%, #ea580c 100%)" }}
+                  />{" "}
+                  Sent
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
-                    className="w-2.5 h-2.5 rounded-sm border border-[var(--border-strong)] inline-block"
+                    className="w-2.5 h-2.5 rounded-sm border border-[#ea580c]/60 inline-block"
                     style={{
                       backgroundImage:
-                        "repeating-linear-gradient(45deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 4px)",
+                        "repeating-linear-gradient(45deg, #ea580c 0, #ea580c 1px, transparent 1px, transparent 4px)",
                     }}
                   />
                   Replied
@@ -173,16 +178,19 @@ export default function DashboardPage() {
                       title={`${w.sent} sent, ${w.replied} replied`}
                     >
                       <div
-                        className="w-1/2 bg-[var(--text)] rounded-t-md transition-all"
-                        style={{ height: `${sentH}%` }}
+                        className="w-1/2 rounded-t-md transition-all"
+                        style={{
+                          height: `${sentH}%`,
+                          background: "linear-gradient(180deg, #fb923c 0%, #ea580c 100%)",
+                        }}
                       />
                       {repH > 0 && (
                         <div
-                          className="w-1/2 rounded-t-md border border-[var(--border-strong)] transition-all"
+                          className="w-1/2 rounded-t-md border border-[#ea580c]/60 transition-all"
                           style={{
                             height: `${repH}%`,
                             backgroundImage:
-                              "repeating-linear-gradient(45deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 4px)",
+                              "repeating-linear-gradient(45deg, #ea580c 0, #ea580c 1px, transparent 1px, transparent 4px)",
                           }}
                         />
                       )}
@@ -207,9 +215,10 @@ export default function DashboardPage() {
               </p>
               <div className="w-full h-2 rounded-full bg-[var(--surface-muted)] overflow-hidden">
                 <div
-                  className="h-full bg-[var(--text)] transition-all"
+                  className="h-full transition-all"
                   style={{
                     width: `${Math.min(100, Math.round((batchCompleted / Math.max(1, batchTarget)) * 100))}%`,
+                    background: "linear-gradient(90deg, #fb923c 0%, #ea580c 100%)",
                   }}
                 />
               </div>
