@@ -352,7 +352,7 @@ def draft_email(
                 email=payload.profile.email,
                 headline=payload.profile.headline,
                 education_json=json.dumps(
-                    [e.model_dump() for e in payload.profile.education]
+                    migrate_education_json(payload.profile.education.model_dump())
                 ),
                 past_companies_json=json.dumps(payload.profile.past_companies),
                 skills_json=json.dumps(payload.profile.skills),
