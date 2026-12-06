@@ -13,14 +13,19 @@ class Settings:
     VERSION: str = "1.0.0"
 
     # Read-only seeded startups DB
+    _local_seed = Path(__file__).resolve().parent.parent / "data" / "startups.db"
+    _root_seed = ROOT_DIR / "data" / "startups.db"
     SEED_DB_PATH: Path = Path(
-        os.getenv("SEED_DB_PATH", str(ROOT_DIR / "data" / "startups.db"))
+        os.getenv("SEED_DB_PATH", str(_local_seed if _local_seed.exists() else _root_seed))
     )
 
-    # Per-user state DB (Neon Postgres in production, SQLite fallback locally)
-    _raw_db_url: str = os.getenv(
-        "DATABASE_URL", f"sqlite:///{Path(__file__).resolve().parent.parent / 'user_state.db'}"
+    # Per-user state DB (Neon Postgres in production, /tmp SQLite on Vercel, local SQLite otherwise)
+    _default_sqlite = (
+        "sqlite:////tmp/user_state.db"
+        if os.getenv("VERCEL")
+        else f"sqlite:///{Path(__file__).resolve().parent.parent / 'user_state.db'}"
     )
+    _raw_db_url: str = os.getenv("DATABASE_URL", _default_sqlite)
     if _raw_db_url.startswith("postgres://"):
         _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
     DATABASE_URL: str = _raw_db_url
