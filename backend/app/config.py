@@ -29,6 +29,8 @@ class Settings:
     _raw_db_url: str = os.getenv("DATABASE_URL", _default_sqlite)
     if _raw_db_url.startswith("postgres://"):
         _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    if os.getenv("VERCEL") and _raw_db_url.startswith("sqlite:///./"):
+        _raw_db_url = "sqlite:////tmp/user_state.db"
     DATABASE_URL: str = _raw_db_url
 
     CORS_ORIGINS: list[str] = [

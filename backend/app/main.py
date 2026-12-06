@@ -148,6 +148,7 @@ def health() -> HealthResponse:
         demo_people_count=tiers["demo_people"],
         test_mode_enforced=True,
         user_db_dialect=dialect,
+        mail_driver=settings.MAIL_DRIVER,
     )
 
 

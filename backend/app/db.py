@@ -110,9 +110,13 @@ engine = create_engine(settings.DATABASE_URL, connect_args=_connect_args, pool_p
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
+_DB_INITIALIZED = False
+
+
 def init_user_db() -> None:
+    global _DB_INITIALIZED
     Base.metadata.create_all(bind=engine)
-    # Safe column migration for existing SQLite user_state.db if followup_date was added
+    # Safe column migration for existing SQLite user_state.db if new columns were added
     if settings.DATABASE_URL.startswith("sqlite"):
         with engine.connect() as conn:
             cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(outreach)").fetchall()]
@@ -122,9 +126,12 @@ def init_user_db() -> None:
             if "provider_message_id" not in cols:
                 conn.exec_driver_sql("ALTER TABLE outreach ADD COLUMN provider_message_id VARCHAR(160)")
                 conn.commit()
+    _DB_INITIALIZED = True
 
 
 def get_user_db() -> Session:
+    if not _DB_INITIALIZED:
+        init_user_db()
     db = SessionLocal()
     try:
         yield db

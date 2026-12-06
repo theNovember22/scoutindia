@@ -1,1 +1,5 @@
 .vercel
+.env
+.env.*
+*.db
+__pycache__/

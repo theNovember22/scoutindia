@@ -235,6 +235,7 @@ class HealthResponse(BaseModel):
     demo_people_count: int = 0
     test_mode_enforced: bool
     user_db_dialect: str
+    mail_driver: str = "simulated"
 
 
 class UserSettingsIn(BaseModel):

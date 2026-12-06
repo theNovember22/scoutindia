@@ -44,7 +44,11 @@ Open [http://localhost:3000](http://localhost:3000) and click **"Try with Sample
 | `TEST_RECIPIENT_EMAIL` | Backend (Render) | Optional | Fallback allowed test-send email address |
 | `MAIL_DRIVER` | Backend | Yes | `smtp` (local dev / Mailpit), `resend` (production HTTPS), or `simulated` |
 | `RESEND_API_KEY`, `MAIL_FROM` | Backend (Prod) | Prod | Resend HTTPS API key & sender (Render Free tier blocks outbound SMTP ports 25/465/587, so HTTPS is used in prod) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS` | Backend (Local) | Local | Local SMTP / Mailpit (`docker compose up -d` starts Mailpit on `localhost:1025`, UI on `:8025`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS` | Backend (Local) | Local | Local SMTP sink (`python backend/dev-tools/smtp_sink.py`, UI `:8025`) or Mailpit (`docker compose up -d`) |
+
+### Mail Delivery Setup (5-Line Summary)
+- **Local:** Run `python backend/dev-tools/smtp_sink.py` (or `docker compose up -d` for Mailpit) and set `MAIL_DRIVER=smtp`, `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_USE_TLS=false` in `backend/.env` — view sent emails at `http://localhost:8025/inbox`.
+- **Production:** Outbound SMTP ports (25/465/587) are blocked on Render Free, so production uses Resend over HTTPS: set `MAIL_DRIVER=resend`, `RESEND_API_KEY=<key>`, and `MAIL_FROM=ScoutIndia <onboarding@resend.dev>` in your host's secrets.
 
 ## Deployment (Free Tiers)
 - **Backend (Render):** Connect repo → New Blueprint (`render.yaml`) or Web Service with Root Directory `backend`, Build `pip install -r requirements.txt`, Start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set `DATABASE_URL` (Neon Postgres) and `CORS_ORIGINS`.

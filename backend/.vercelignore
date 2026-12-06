@@ -1,0 +1,7 @@
+.vercel
+.env
+.env.*
+user_state.db
+test_user_state.db
+__pycache__/
+.pytest_cache/

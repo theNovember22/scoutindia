@@ -13,6 +13,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ["DATABASE_URL"] = "sqlite:///./test_user_state.db"
 os.environ["TEST_RECIPIENT_EMAIL"] = "candidate@example.com"
+os.environ["MAIL_DRIVER"] = "simulated"
 
 from app.main import app  # noqa: E402
 from app.cv_parser import SAMPLE_CV_TEXT, parse_cv_text, parse_education_structured  # noqa: E402
