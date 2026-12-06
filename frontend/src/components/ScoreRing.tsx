@@ -18,7 +18,7 @@ export function ScoreRing({ score, size = 54 }: ScoreRingProps) {
   // Monochrome intensity via stroke & opacity rather than hue
   const strokeColor =
     clamped >= 70
-      ? "var(--accent)"
+      ? "var(--match-blue)"
       : clamped >= 45
         ? "var(--text)"
         : "var(--text-muted)";

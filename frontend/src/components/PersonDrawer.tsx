@@ -75,7 +75,7 @@ export function PersonDrawer({ match, onClose, onDraftEmail }: PersonDrawerProps
           >
             <div className="flex items-start justify-between gap-4 pb-6 border-b border-[var(--border)]">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--border)] text-[var(--text)] mb-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-[var(--match-blue-soft)] border border-[var(--match-blue)]/30 text-[var(--match-blue)] mb-2">
                   <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
                   {match.score}% Match
                 </div>
@@ -247,15 +247,14 @@ export function PersonDrawer({ match, onClose, onDraftEmail }: PersonDrawerProps
                 </section>
 
                 <div className="pt-2 sticky bottom-0 pb-2">
-                  <GlassButton
-                    variant="primary"
-                    size="lg"
+                  <button
+                    type="button"
                     onClick={() => onDraftEmail(match)}
-                    className="w-full"
+                    className="btn-action-green w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-sm font-semibold cursor-pointer"
                   >
                     <Mail className="w-4 h-4" strokeWidth={1.5} />
                     Draft personalized email
-                  </GlassButton>
+                  </button>
                 </div>
               </div>
             )}

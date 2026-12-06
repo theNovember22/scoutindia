@@ -347,7 +347,7 @@ export default function PeoplePage() {
                       {m.reasons.slice(0, 2).map((r) => (
                         <span
                           key={r}
-                          className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] border border-[var(--border)] text-[var(--text)] font-medium"
+                          className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--match-blue-soft)] border border-[var(--match-blue)]/25 text-[var(--match-blue)] font-medium"
                         >
                           {r}
                         </span>
@@ -373,7 +373,7 @@ export default function PeoplePage() {
                       <button
                         type="button"
                         onClick={() => setComposerMatch(m)}
-                        className="btn-mono-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                        className="btn-action-green inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                       >
                         <Mail className="w-3.5 h-3.5" strokeWidth={1.5} />
                         Write email

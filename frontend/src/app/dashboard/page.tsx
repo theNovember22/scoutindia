@@ -254,10 +254,11 @@ export default function DashboardPage() {
                       View
                     </GlassButton>
                   </Link>
-                  <Link href={`/messages?person=${m.person_id}`}>
-                    <GlassButton variant="primary" size="sm">
-                      <Mail className="w-3 h-3" strokeWidth={1.5} /> Email
-                    </GlassButton>
+                  <Link
+                    href={`/messages?person=${m.person_id}`}
+                    className="btn-action-green inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
+                  >
+                    <Mail className="w-3 h-3" strokeWidth={1.5} /> Email
                   </Link>
                 </div>
               </div>

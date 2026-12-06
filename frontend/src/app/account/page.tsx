@@ -390,7 +390,7 @@ export default function AccountPage() {
                             await api.deleteTestAddress(ta.id);
                             setTestAddresses((prev) => prev.filter((x) => x.id !== ta.id));
                           }}
-                          className="text-[var(--text-muted)] hover:text-[var(--text)] hover:underline text-[11px] cursor-pointer"
+                          className="text-[var(--action-red)] hover:underline text-[11px] font-medium cursor-pointer"
                         >
                           Remove
                         </button>
@@ -440,7 +440,7 @@ export default function AccountPage() {
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="btn-mono-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold cursor-pointer"
+                  className="btn-action-red inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Delete my profile and outreach history
                 </button>
