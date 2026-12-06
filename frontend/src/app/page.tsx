@@ -24,6 +24,7 @@ import type {
   OutreachItem,
   Profile,
 } from "@/lib/types";
+import { AuthHeaderControls } from "@/components/AuthHeaderControls";
 import { ChipEditor } from "@/components/ChipEditor";
 import { EmailComposerModal } from "@/components/EmailComposerModal";
 import { OutreachTracker } from "@/components/OutreachTracker";
@@ -322,6 +323,9 @@ export default function HomePage() {
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
+            <AuthHeaderControls
+              clerkEnabled={Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY)}
+            />
           </div>
         </div>
       </header>
