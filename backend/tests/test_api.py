@@ -36,8 +36,10 @@ def test_health(client: TestClient) -> None:
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "ok"
-    assert data["companies_count"] >= 60
-    assert data["people_count"] >= 60
+    assert data["real_companies_count"] == 144
+    assert data["real_people_count"] == 158
+    assert data["demo_companies_count"] == 1000
+    assert data["demo_people_count"] == 1000
     assert data["test_mode_enforced"] is True
 
 
@@ -225,3 +227,44 @@ def test_send_guard_blocks_real_founders_and_allows_self(client: TestClient) -> 
     )
     assert patched.status_code == 200
     assert patched.json()["status"] == "Opened/Replied"
+
+
+def test_matches_never_empty_filters_and_synthetic_tier(client: TestClient) -> None:
+    # 1. Bare profile with no skills/education -> must still return >= 50 weak matches
+    bare = client.post(
+        "/api/profile",
+        json={"name": "Battula Bhargav -", "skills": [], "interests": []},
+    ).json()
+    m_bare = client.get(f"/api/matches?profile_id={bare['id']}&limit=50").json()
+    assert len(m_bare) >= 50
+
+    # 2. "All ..." filters must be ignored
+    m_all = client.get(
+        f"/api/matches?profile_id={bare['id']}&sector=All%20Sectors&hq_city=All%20Cities&stage=All%20Stages"
+    ).json()
+    assert len(m_all) >= 50
+
+    # 3. include_synthetic=false returns only real tier
+    m_real = client.get(f"/api/matches?profile_id={bare['id']}&include_synthetic=false&limit=200").json()
+    assert len(m_real) == 158
+    assert all(not r["is_synthetic"] for r in m_real)
+
+    # 4. include_synthetic=true includes synthetic tier and draft carries demo_notice
+    m_mix = client.get(f"/api/matches?profile_id={bare['id']}&include_synthetic=true&limit=200").json()
+    demo_rows = [r for r in m_mix if r["is_synthetic"]]
+    assert len(demo_rows) > 0
+
+    demo_draft = client.post(
+        "/api/emails/draft",
+        json={"profile_id": bare["id"], "person_id": demo_rows[0]["person_id"]},
+    ).json()
+    assert demo_draft["is_synthetic"] is True
+    assert "Demo contact" in demo_draft["demo_notice"]
+
+    # 5. Stateless POST /api/matches works without profile_id
+    stateless = client.post(
+        "/api/matches?limit=50",
+        json={"name": "Stateless User", "skills": ["Python"], "interests": ["AI Agents"]},
+    )
+    assert stateless.status_code == 200
+    assert len(stateless.json()) >= 50

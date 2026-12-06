@@ -12,12 +12,13 @@ class Settings:
     APP_NAME: str = "ScoutIndia API"
     VERSION: str = "1.0.0"
 
-    # Read-only seeded startups DB
-    _local_seed = Path(__file__).resolve().parent.parent / "data" / "startups.db"
-    _root_seed = ROOT_DIR / "data" / "startups.db"
-    SEED_DB_PATH: Path = Path(
-        os.getenv("SEED_DB_PATH", str(_local_seed if _local_seed.exists() else _root_seed))
-    )
+    # Read-only seeded startups DB & offline embeddings
+    _local_data = Path(__file__).resolve().parent.parent / "data"
+    _root_data = ROOT_DIR / "data"
+    _data_dir = _local_data if (_local_data / "startups.db").exists() else _root_data
+    SEED_DB_PATH: Path = Path(os.getenv("SEED_DB_PATH", str(_data_dir / "startups.db")))
+    EMBEDDINGS_PATH: Path = _data_dir / "embeddings.npy"
+    EMBEDDINGS_IDS_PATH: Path = _data_dir / "embeddings_ids.json"
 
     # Per-user state DB (Neon Postgres in production, /tmp SQLite on Vercel, local SQLite otherwise)
     _default_sqlite = (

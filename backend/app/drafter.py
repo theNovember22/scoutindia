@@ -113,6 +113,7 @@ def draft_grounded_email(
     while "\n\n\n" in body:
         body = body.replace("\n\n\n", "\n\n")
 
+    is_synthetic = bool(person.get("is_synthetic"))
     return {
         "person_id": person["id"],
         "person_name": person["name"],
@@ -121,4 +122,10 @@ def draft_grounded_email(
         "body": body.strip(),
         "shared_facts_used": shared_facts,
         "test_mode_only": True,
+        "is_synthetic": is_synthetic,
+        "demo_notice": (
+            "Demo contact — synthetic profile for testing only. Do not email."
+            if is_synthetic
+            else None
+        ),
     }

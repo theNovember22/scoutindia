@@ -141,12 +141,19 @@ export function EmailComposerModal({
             </div>
 
             {/* Test Mode Safeguard Banner */}
-            <div className="mx-6 mt-4 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2.5 text-xs text-amber-700 dark:text-amber-300">
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>
-                <strong>Test Mode Enforced:</strong> Emails are never sent to real founders.
-                The server hard-blocks all recipients except your own email address.
-              </span>
+            <div className="mx-6 mt-4 space-y-2">
+              <div className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2.5 text-xs text-amber-700 dark:text-amber-300">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>
+                  <strong>Test Mode Enforced:</strong> Emails are never sent to real founders.
+                  The server hard-blocks all recipients except your own email address.
+                </span>
+              </div>
+              {(draft?.is_synthetic || match.is_synthetic) && (
+                <div className="px-4 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs text-purple-700 dark:text-purple-300">
+                  <strong>Demo Contact:</strong> {draft?.demo_notice || "Synthetic profile for testing only."}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">

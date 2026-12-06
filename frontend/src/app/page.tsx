@@ -17,7 +17,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { API_BASE, api } from "@/lib/api";
 import type {
   EducationInfo,
   HealthStatus,
@@ -72,6 +72,7 @@ export default function HomePage() {
 
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loadingMatches, setLoadingMatches] = useState(false);
+  const [matchesError, setMatchesError] = useState<string | null>(null);
   const [outreach, setOutreach] = useState<OutreachItem[]>([]);
 
   // Filters & Shortlist
@@ -79,6 +80,7 @@ export default function HomePage() {
   const [sectorFilter, setSectorFilter] = useState("All");
   const [cityFilter, setCityFilter] = useState("All");
   const [stageFilter, setStageFilter] = useState("All");
+  const [tierFilter, setTierFilter] = useState<"all" | "real" | "demo">("all");
   const [shortlistOnly, setShortlistOnly] = useState(false);
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
 
@@ -150,15 +152,23 @@ export default function HomePage() {
 
   const loadWorkspaceData = async (prof: Profile) => {
     setLoadingMatches(true);
+    setMatchesError(null);
     try {
-      const [m, o] = await Promise.all([
-        api.getMatches(prof.id, { limit: 100 }),
-        api.listOutreach(prof.id),
-      ]);
+      const m = await api.getMatchesStateless(prof, {
+        include_synthetic: true,
+        limit: 150,
+      });
       setMatches(m);
-      setOutreach(o);
+      try {
+        const o = await api.listOutreach(prof.id);
+        setOutreach(o);
+      } catch {
+        setOutreach([]);
+      }
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Could not load matches");
+      const msg = e instanceof Error ? e.message : "Could not load matches";
+      setMatchesError(msg);
+      notify(msg);
     } finally {
       setLoadingMatches(false);
     }
@@ -287,6 +297,8 @@ export default function HomePage() {
 
   const filteredMatches = useMemo(() => {
     return matches.filter((m) => {
+      if (tierFilter === "real" && m.is_synthetic) return false;
+      if (tierFilter === "demo" && !m.is_synthetic) return false;
       if (sectorFilter !== "All" && m.company.sector !== sectorFilter) return false;
       if (cityFilter !== "All" && m.company.hq_city !== cityFilter) return false;
       if (stageFilter !== "All" && m.company.stage !== stageFilter) return false;
@@ -298,7 +310,7 @@ export default function HomePage() {
       }
       return true;
     });
-  }, [matches, sectorFilter, cityFilter, stageFilter, shortlistOnly, shortlistedIds, searchQuery]);
+  }, [matches, tierFilter, sectorFilter, cityFilter, stageFilter, shortlistOnly, shortlistedIds, searchQuery]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -369,7 +381,7 @@ export default function HomePage() {
                 }`}
               />
               {health
-                ? `${health.companies_count} Startups · ${health.people_count} Founders`
+                ? `${health.real_companies_count ?? health.companies_count} Real · ${health.demo_people_count ?? 0} Demo`
                 : warmingUp
                 ? "Waking API..."
                 : "API Offline"}
@@ -710,6 +722,32 @@ export default function HomePage() {
                   </option>
                 ))}
               </select>
+              <div
+                role="group"
+                aria-label="Dataset tier filter"
+                className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1"
+              >
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "real", label: "Real" },
+                    { id: "demo", label: "Demo" },
+                  ] as const
+                ).map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTierFilter(id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                      tierFilter === id
+                        ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => setShortlistOnly((s) => !s)}
@@ -727,7 +765,7 @@ export default function HomePage() {
             <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>
                 Showing <strong>{filteredMatches.length}</strong> ranked founders for{" "}
-                <strong>{profile.name}</strong>
+                <strong>{profile.name.replace(/[\s\-–—]+$/, "")}</strong>
               </span>
               <button
                 type="button"
@@ -738,7 +776,7 @@ export default function HomePage() {
               </button>
             </div>
 
-            {/* Matches Grid */}
+            {/* Matches Grid (Loading | API Error | Filtered Empty | Results) */}
             {loadingMatches ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[1, 2, 3, 4].map((n) => (
@@ -747,6 +785,29 @@ export default function HomePage() {
                     className="h-48 rounded-2xl bg-[var(--surface)] border border-[var(--border)] animate-pulse"
                   />
                 ))}
+              </div>
+            ) : matchesError ? (
+              <div className="p-10 text-center rounded-2xl border border-red-500/30 bg-red-500/5 space-y-3">
+                <p className="text-sm font-semibold text-red-500">
+                  Failed to load matches: {matchesError}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => loadWorkspaceData(profile)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                  <a
+                    href={`${API_BASE}/api/health`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl text-xs font-medium border border-[var(--border)] hover:bg-[var(--surface-muted)]"
+                  >
+                    Check /api/health
+                  </a>
+                </div>
               </div>
             ) : filteredMatches.length === 0 ? (
               <div className="p-12 text-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]">
@@ -757,6 +818,7 @@ export default function HomePage() {
                     setSectorFilter("All");
                     setCityFilter("All");
                     setStageFilter("All");
+                    setTierFilter("all");
                     setShortlistOnly(false);
                     setSearchQuery("");
                   }}
@@ -782,8 +844,18 @@ export default function HomePage() {
                           <div className="flex items-center gap-3.5">
                             <ScoreRing score={m.score} />
                             <div>
-                              <h3 className="font-semibold text-base leading-tight">
+                              <h3 className="font-semibold text-base leading-tight flex flex-wrap items-center gap-2">
                                 {m.name}
+                                {m.is_synthetic && (
+                                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/20">
+                                    Demo data
+                                  </span>
+                                )}
+                                {m.match_tier === "weak" && (
+                                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-zinc-500/15 text-[var(--text-muted)]">
+                                    Weak match
+                                  </span>
+                                )}
                               </h3>
                               <p className="text-xs text-[var(--text-muted)] mt-0.5">
                                 {m.role} ·{" "}

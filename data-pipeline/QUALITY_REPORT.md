@@ -1,40 +1,19 @@
-# Data Quality Report
+# Data Quality Report (Two-Tier Dataset)
 
-- **Generated at**: 2026-12-06T05:40:00.112504+00:00
-- **Companies seeded**: 144
-- **Founders / Leaders seeded**: 158
+- **Generated at**: 2026-12-06T06:41:07.007292+00:00
+
+## Tier 1: Verified Real Indian Startups (`is_synthetic = false`)
+- **Companies**: 144
+- **Founders / Leaders**: 158
 - **Duplicates removed**: 0
-- **Companies with verified public source URL**: 100.0%
-- **People with verified public source URL**: 100.0%
-- **People with documented education**: 89.9%
-- **People with documented past companies**: 73.4%
-- **Founder domains with live valid MX records**: 99.4%
+- **Companies with verified source URL**: 100.0%
+- **People with verified source URL**: 100.0%
+- **People with null/empty education**: 10.1%
+- **People with null/empty skills**: 0.0%
+- **Domains with live valid MX records**: 99.4%
+- **Email status**: {"likely": 157, "unverified": 1}
 
-## Email Verification Status
-{
-  "likely": 157,
-  "unverified": 1
-}
-
-## Mail Providers Detected (via Live DNS MX)
-{
-  "Google Workspace": 124,
-  "Custom/Other": 4,
-  "Microsoft 365": 20,
-  "Enterprise Gateway": 7,
-  "Zoho Mail": 2,
-  "None/Unresolved": 1
-}
-
-## Sector Breakdown
-{
-  "DevTools": 15,
-  "SaaS": 32,
-  "AI/ML": 21,
-  "Fintech": 27,
-  "Consumer": 20,
-  "Climate": 6,
-  "DeepTech": 7,
-  "HealthTech": 9,
-  "Logistics/Commerce": 7
-}
+## Tier 2: Synthetic Demo Dataset (`is_synthetic = true`)
+- **Demo Companies**: 1000
+- **Demo Profiles**: 1000
+- **Domains**: `@example.com` and `@demo.invalid` only (zero phone numbers, zero real founder names)

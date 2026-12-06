@@ -126,27 +126,45 @@ def _seed_conn() -> sqlite3.Connection:
     return conn
 
 
+def _clean_filter(val: Optional[str]) -> Optional[str]:
+    if not val:
+        return None
+    v = val.strip()
+    if not v or v.lower() == "all" or v.lower().startswith("all "):
+        return None
+    return v
+
+
 def fetch_all_people_with_companies(
     sector: Optional[str] = None,
     hq_city: Optional[str] = None,
     stage: Optional[str] = None,
+    include_synthetic: bool = True,
 ) -> list[dict[str, Any]]:
+    sector = _clean_filter(sector)
+    hq_city = _clean_filter(hq_city)
+    stage = _clean_filter(stage)
+
     conn = _seed_conn()
     try:
         query = """
             SELECT
-                p.id AS person_id, p.name AS person_name, p.role, p.bio,
-                p.education, p.past_companies, p.skills, p.interests,
+                p.id AS person_id, p.name AS person_name, p.role, p.headline, p.bio,
+                p.years_experience, p.work_history, p.education, p.education_structured,
+                p.past_companies, p.skills, p.interests,
                 p.public_profile_url, p.source_urls AS person_sources,
                 p.email_guess, p.email_status, p.email_confidence, p.mx_provider,
+                p.is_synthetic AS person_synthetic,
                 c.id AS company_id, c.name AS company_name, c.website, c.sector,
                 c.stage, c.hq_city, c.founded_year, c.description, c.tags,
-                c.source_urls AS company_sources
+                c.source_urls AS company_sources, c.is_synthetic AS company_synthetic
             FROM people p
             JOIN companies c ON p.company_id = c.id
             WHERE 1=1
         """
         params: list[Any] = []
+        if not include_synthetic:
+            query += " AND p.is_synthetic = 0"
         if sector:
             query += " AND LOWER(c.sector) = LOWER(?)"
             params.append(sector)
@@ -160,12 +178,17 @@ def fetch_all_people_with_companies(
         rows = conn.execute(query, params).fetchall()
         results: list[dict[str, Any]] = []
         for r in rows:
+            is_syn = bool(r["person_synthetic"])
             results.append({
                 "id": r["person_id"],
                 "name": r["person_name"],
                 "role": r["role"],
+                "headline": r["headline"],
                 "bio": r["bio"],
+                "years_experience": r["years_experience"],
+                "work_history": json.loads(r["work_history"] or "[]"),
                 "education": json.loads(r["education"]),
+                "education_structured": json.loads(r["education_structured"]) if r["education_structured"] else None,
                 "past_companies": json.loads(r["past_companies"]),
                 "skills": json.loads(r["skills"]),
                 "interests": json.loads(r["interests"]),
@@ -175,6 +198,7 @@ def fetch_all_people_with_companies(
                 "email_status": r["email_status"],
                 "email_confidence": float(r["email_confidence"]),
                 "mx_provider": r["mx_provider"],
+                "is_synthetic": is_syn,
                 "company": {
                     "id": r["company_id"],
                     "name": r["company_name"],
@@ -186,6 +210,7 @@ def fetch_all_people_with_companies(
                     "description": r["description"],
                     "tags": json.loads(r["tags"]),
                     "source_urls": json.loads(r["company_sources"]),
+                    "is_synthetic": bool(r["company_synthetic"]),
                 },
             })
         return results
@@ -207,5 +232,22 @@ def get_seed_counts() -> tuple[int, int]:
         c_cnt = conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
         p_cnt = conn.execute("SELECT COUNT(*) FROM people").fetchone()[0]
         return int(c_cnt), int(p_cnt)
+    finally:
+        conn.close()
+
+
+def get_tier_counts() -> dict[str, int]:
+    conn = _seed_conn()
+    try:
+        real_c = conn.execute("SELECT COUNT(*) FROM companies WHERE is_synthetic = 0").fetchone()[0]
+        real_p = conn.execute("SELECT COUNT(*) FROM people WHERE is_synthetic = 0").fetchone()[0]
+        demo_c = conn.execute("SELECT COUNT(*) FROM companies WHERE is_synthetic = 1").fetchone()[0]
+        demo_p = conn.execute("SELECT COUNT(*) FROM people WHERE is_synthetic = 1").fetchone()[0]
+        return {
+            "real_companies": int(real_c),
+            "real_people": int(real_p),
+            "demo_companies": int(demo_c),
+            "demo_people": int(demo_p),
+        }
     finally:
         conn.close()

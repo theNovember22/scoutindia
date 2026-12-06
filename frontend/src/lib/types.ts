@@ -45,6 +45,7 @@ export interface Company {
   description: string;
   tags: string[];
   source_urls: string[];
+  is_synthetic?: boolean;
 }
 
 export interface MatchItem {
@@ -58,6 +59,8 @@ export interface MatchItem {
   email_guess: string | null;
   email_status: "verified" | "likely" | "unverified";
   email_confidence: number;
+  is_synthetic?: boolean;
+  match_tier?: "strong" | "weak";
 }
 
 export interface PersonDetail {
@@ -75,6 +78,7 @@ export interface PersonDetail {
   email_status: "verified" | "likely" | "unverified";
   email_confidence: number;
   mx_provider: string | null;
+  is_synthetic?: boolean;
   company: Company;
 }
 
@@ -86,6 +90,8 @@ export interface EmailDraft {
   body: string;
   shared_facts_used: string[];
   test_mode_only: boolean;
+  is_synthetic?: boolean;
+  demo_notice?: string | null;
 }
 
 export interface EmailSendResult {
@@ -116,6 +122,10 @@ export interface HealthStatus {
   status: string;
   companies_count: number;
   people_count: number;
+  real_companies_count?: number;
+  real_people_count?: number;
+  demo_companies_count?: number;
+  demo_people_count?: number;
   test_mode_enforced: boolean;
   user_db_dialect: string;
 }

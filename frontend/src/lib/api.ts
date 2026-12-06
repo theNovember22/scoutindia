@@ -9,7 +9,7 @@ import type {
   Profile,
 } from "./types";
 
-const API_BASE = (
+export const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 
@@ -75,14 +75,51 @@ export const api = {
 
   getMatches: (
     profileId: string,
-    filters?: { sector?: string; hq_city?: string; stage?: string; limit?: number }
+    filters?: {
+      sector?: string;
+      hq_city?: string;
+      stage?: string;
+      include_synthetic?: boolean;
+      limit?: number;
+    }
   ) => {
     const params = new URLSearchParams({ profile_id: profileId });
-    if (filters?.sector) params.set("sector", filters.sector);
-    if (filters?.hq_city) params.set("hq_city", filters.hq_city);
-    if (filters?.stage) params.set("stage", filters.stage);
+    if (filters?.sector && !filters.sector.startsWith("All")) params.set("sector", filters.sector);
+    if (filters?.hq_city && !filters.hq_city.startsWith("All")) params.set("hq_city", filters.hq_city);
+    if (filters?.stage && !filters.stage.startsWith("All")) params.set("stage", filters.stage);
+    if (filters?.include_synthetic !== undefined) {
+      params.set("include_synthetic", String(filters.include_synthetic));
+    }
     if (filters?.limit) params.set("limit", String(filters.limit));
     return request<MatchItem[]>(`/api/matches?${params.toString()}`);
+  },
+
+  getMatchesStateless: (
+    profile: Pick<
+      Profile,
+      "name" | "email" | "headline" | "education" | "past_companies" | "skills" | "interests" | "target_roles"
+    >,
+    filters?: {
+      sector?: string;
+      hq_city?: string;
+      stage?: string;
+      include_synthetic?: boolean;
+      limit?: number;
+    }
+  ) => {
+    const params = new URLSearchParams();
+    if (filters?.sector && !filters.sector.startsWith("All")) params.set("sector", filters.sector);
+    if (filters?.hq_city && !filters.hq_city.startsWith("All")) params.set("hq_city", filters.hq_city);
+    if (filters?.stage && !filters.stage.startsWith("All")) params.set("stage", filters.stage);
+    if (filters?.include_synthetic !== undefined) {
+      params.set("include_synthetic", String(filters.include_synthetic));
+    }
+    if (filters?.limit) params.set("limit", String(filters.limit));
+    const qs = params.toString();
+    return request<MatchItem[]>(`/api/matches${qs ? `?${qs}` : ""}`, {
+      method: "POST",
+      body: JSON.stringify(profile),
+    });
   },
 
   getPerson: (personId: string) =>

@@ -330,7 +330,7 @@ def parse_cv_text(text: str) -> dict[str, Any]:
     name = "Candidate"
     for ln in lines[:4]:
         if "@" not in ln and "http" not in ln.lower() and len(ln.split()) <= 5:
-            cleaned = re.sub(r"[^a-zA-Z\s.-]", "", ln).strip()
+            cleaned = re.sub(r"[^a-zA-Z\s.-]", "", ln).strip(" .-|–—")
             if len(cleaned) >= 3:
                 name = cleaned
                 break

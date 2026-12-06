@@ -83,6 +83,7 @@ class CompanyOut(BaseModel):
     description: str
     tags: list[str]
     source_urls: list[str]
+    is_synthetic: bool = False
 
 
 class MatchItem(BaseModel):
@@ -96,6 +97,8 @@ class MatchItem(BaseModel):
     email_guess: Optional[str] = None
     email_status: str
     email_confidence: float
+    is_synthetic: bool = False
+    match_tier: Literal["strong", "weak"] = "strong"
 
 
 class PersonDetail(BaseModel):
@@ -113,6 +116,7 @@ class PersonDetail(BaseModel):
     email_status: str
     email_confidence: float
     mx_provider: Optional[str] = None
+    is_synthetic: bool = False
     company: CompanyOut
 
 
@@ -131,6 +135,8 @@ class EmailDraftResponse(BaseModel):
     body: str
     shared_facts_used: list[str]
     test_mode_only: bool = True
+    is_synthetic: bool = False
+    demo_notice: Optional[str] = None
 
 
 class EmailSendRequest(BaseModel):
@@ -188,5 +194,9 @@ class HealthResponse(BaseModel):
     status: str
     companies_count: int
     people_count: int
+    real_companies_count: int = 0
+    real_people_count: int = 0
+    demo_companies_count: int = 0
+    demo_people_count: int = 0
     test_mode_enforced: bool
     user_db_dialect: str

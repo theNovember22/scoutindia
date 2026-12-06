@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from typing import Optional
 
@@ -19,6 +20,7 @@ from .db import (
     fetch_all_people_with_companies,
     fetch_person_by_id,
     get_seed_counts,
+    get_tier_counts,
     get_user_db,
     init_user_db,
     migrate_education_json,
@@ -105,11 +107,16 @@ def _outreach_row_to_dict(row: OutreachRow) -> dict:
 @app.get("/api/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     c_cnt, p_cnt = get_seed_counts()
+    tiers = get_tier_counts()
     dialect = "postgresql" if settings.DATABASE_URL.startswith("postgresql") else "sqlite"
     return HealthResponse(
         status="ok",
         companies_count=c_cnt,
         people_count=p_cnt,
+        real_companies_count=tiers["real_companies"],
+        real_people_count=tiers["real_people"],
+        demo_companies_count=tiers["demo_companies"],
+        demo_people_count=tiers["demo_people"],
         test_mode_enforced=True,
         user_db_dialect=dialect,
     )
@@ -222,21 +229,71 @@ def update_profile(
     return ProfileOut(**_profile_row_to_dict(row))
 
 
+logger = logging.getLogger("scoutindia.api")
+
+
 @app.get("/api/matches", response_model=list[MatchItem])
 def get_matches(
     profile_id: str = Query(...),
     sector: Optional[str] = Query(default=None),
     hq_city: Optional[str] = Query(default=None),
     stage: Optional[str] = Query(default=None),
-    limit: int = Query(default=40, ge=1, le=200),
+    include_synthetic: bool = Query(default=True),
+    limit: int = Query(default=100, ge=1, le=200),
     db: Session = Depends(get_user_db),
 ) -> list[MatchItem]:
     row = db.query(ProfileRow).filter(ProfileRow.id == profile_id).first()
     if not row:
         raise HTTPException(status_code=404, detail="Profile not found.")
     profile_dict = _profile_row_to_dict(row)
-    candidates = fetch_all_people_with_companies(sector=sector, hq_city=hq_city, stage=stage)
+    candidates = fetch_all_people_with_companies(
+        sector=sector,
+        hq_city=hq_city,
+        stage=stage,
+        include_synthetic=include_synthetic,
+    )
     ranked = rank_matches(profile_dict, candidates, limit=limit)
+    logger.info(
+        "GET /api/matches profile_id=%s filters=(%s,%s,%s) include_synthetic=%s candidates=%d results=%d",
+        profile_id,
+        sector,
+        hq_city,
+        stage,
+        include_synthetic,
+        len(candidates),
+        len(ranked),
+    )
+    return [MatchItem(**m) for m in ranked]
+
+
+@app.post("/api/matches", response_model=list[MatchItem])
+def post_matches_stateless(
+    payload: ProfileCreate,
+    sector: Optional[str] = Query(default=None),
+    hq_city: Optional[str] = Query(default=None),
+    stage: Optional[str] = Query(default=None),
+    include_synthetic: bool = Query(default=True),
+    limit: int = Query(default=100, ge=1, le=200),
+) -> list[MatchItem]:
+    """Stateless match endpoint accepting profile JSON directly (resilient across serverless containers)."""
+    profile_dict = payload.model_dump()
+    candidates = fetch_all_people_with_companies(
+        sector=sector,
+        hq_city=hq_city,
+        stage=stage,
+        include_synthetic=include_synthetic,
+    )
+    ranked = rank_matches(profile_dict, candidates, limit=limit)
+    logger.info(
+        "POST /api/matches name=%s filters=(%s,%s,%s) include_synthetic=%s candidates=%d results=%d",
+        payload.name,
+        sector,
+        hq_city,
+        stage,
+        include_synthetic,
+        len(candidates),
+        len(ranked),
+    )
     return [MatchItem(**m) for m in ranked]
 
 

@@ -13,7 +13,9 @@ To move from a minimal brief to a working product in ~24 hours without paid APIs
 
 ## Data sourcing
 
-I built a curated, source-backed database of **144 Indian startups** and **158 founders/engineering leaders** across 9 sectors (SaaS: 32, Fintech: 27, AI/ML: 21, Consumer: 20, DevTools: 15, HealthTech: 9, DeepTech: 7, Logistics/Commerce: 7, Climate: 6) and major Indian tech hubs (Bengaluru, Mumbai, Delhi NCR, Chennai, Hyderabad, Pune, Kochi).
+I structured the dataset into **two clearly labelled tiers** in `/data-pipeline`:
+1. **Tier 1 — Verified Real Indian Startups (`is_synthetic = false`):** **144 Indian startups** and **158 founders/engineering leaders** across 9 sectors (SaaS: 32, Fintech: 27, AI/ML: 21, Consumer: 20, DevTools: 15, HealthTech: 9, DeepTech: 7, Logistics/Commerce: 7, Climate: 6) and major Indian tech hubs (Bengaluru, Mumbai, Delhi NCR, Chennai, Hyderabad, Pune, Kochi).
+2. **Tier 2 — Synthetic Demo Dataset (`is_synthetic = true`):** **1,000 demo companies** and **1,000 LinkedIn-style demo profiles** generated reproducibly with `Faker("en_IN")` (`seed=42`) for load-testing vector retrieval, pagination, and UI filtering. Every synthetic record uses reserved domains (`@example.com` / `@demo.invalid`), zero phone numbers, excludes all real founder names, and is visibly badged `"Demo data"` in the UI and API (`include_synthetic=true|false`). It exists strictly for demo/testing and is never mixed into real founder claims.
 
 **Selection rubric (`data-pipeline/RUBRIC.md`):**
 - **Geography:** Founded in India or maintaining primary product/engineering teams in India.
@@ -49,11 +51,10 @@ I implemented a zero-cost, 4-stage email-finding and verification pipeline (`dat
 
 ## Matching and personalisation
 
-**Hybrid Ranking (`backend/app/matcher.py`):**
-Instead of relying on a heavy LLM or paid embeddings API, I built a deterministic, explainable hybrid scorer combining:
-- **BM25 lexical relevance (`rank_bm25`):** Scores the user's extracted education, past companies, skills, and interests against a combined document of the founder's bio, role, skills, interests, and company description/tags.
-- **Fuzzy & exact overlap (`rapidfuzz`):** Computes token-set similarity across `education` (weight `22` per hit, capped at 2), `past_companies` (weight `20`), `skills` (`9`), and `interests/sector` (`8`), plus a `+5` accessibility boost for `Seed`, `Series A`, and `Bootstrapped` startups.
-- **Explainability:** Every match returns a `0–100` score, human-readable `reasons` (e.g., *"Shared alma mater: IIT Madras"*, *"Technical & stack overlap: GraphQL, PostgreSQL, TypeScript"*), and exact `shared_facts`.
+**Vector Retrieval + Rule-Based Re-ranking (`backend/app/matcher.py`):**
+- **Offline embeddings:** All 1,158 profiles (158 real + 1,000 synthetic) are embedded offline using `fastembed` (`BAAI/bge-small-en-v1.5`, 384-dim ONNX) and stored in `data/embeddings.npy` (~1.7 MB) + `data/embeddings_ids.json`.
+- **Runtime retrieval:** The user's profile is embedded on-the-fly and scored via cosine similarity against `embeddings.npy` (with automatic fallback to `rank_bm25` if `fastembed` is unavailable in a size-constrained serverless environment, logged via `retrieval_path`).
+- **Rule-based re-ranking & `rapidfuzz`:** Candidates are re-ranked using `same_college` (+24 UG / +20 PG), `same_college_group` (IIT/NIT/IIIT/BITS/IIM, +10), `same_branch` (+8), `same_degree_level` (+4), `overlapping_years` (±2 years, +4), `past_companies` (+20), `skills` (+9), and `interests/sector` (+8). Real-tier matches are ranked before synthetic demo matches, and if no strong overlap exists, the top 50 weak-similarity matches are returned (`match_tier="weak"`) so the user never sees a false empty state.
 
 **Grounded Personalisation (`backend/app/drafter.py`):**
 - Emails are generated using **grounded templates with slot-filling** strictly from `shared_facts_used` and the user's verified profile.
