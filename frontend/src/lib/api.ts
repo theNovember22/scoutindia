@@ -128,6 +128,7 @@ export const api = {
     person_id: string;
     tone: "warm" | "concise" | "technical";
     length: "short" | "medium";
+    profile?: Omit<Profile, "id" | "created_at" | "updated_at">;
   }) =>
     request<EmailDraft>("/api/emails/draft", {
       method: "POST",

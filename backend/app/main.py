@@ -344,7 +344,29 @@ def draft_email(
 ) -> EmailDraftResponse:
     row = db.query(ProfileRow).filter(ProfileRow.id == payload.profile_id).first()
     if not row:
-        raise HTTPException(status_code=404, detail="Profile not found.")
+        if payload.profile is not None:
+            now = now_iso()
+            row = ProfileRow(
+                id=payload.profile_id,
+                name=payload.profile.name,
+                email=payload.profile.email,
+                headline=payload.profile.headline,
+                education_json=json.dumps(
+                    [e.model_dump() for e in payload.profile.education]
+                ),
+                past_companies_json=json.dumps(payload.profile.past_companies),
+                skills_json=json.dumps(payload.profile.skills),
+                interests_json=json.dumps(payload.profile.interests),
+                target_roles_json=json.dumps(payload.profile.target_roles),
+                raw_text=payload.profile.raw_text,
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(row)
+            db.commit()
+            db.refresh(row)
+        else:
+            raise HTTPException(status_code=404, detail="Profile not found.")
     person = fetch_person_by_id(payload.person_id)
     if not person:
         raise HTTPException(status_code=404, detail="Person not found.")

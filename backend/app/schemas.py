@@ -125,6 +125,7 @@ class EmailDraftRequest(BaseModel):
     person_id: str
     tone: Literal["warm", "concise", "technical"] = "warm"
     length: Literal["short", "medium"] = "short"
+    profile: Optional[ProfileCreate] = None
 
 
 class EmailDraftResponse(BaseModel):

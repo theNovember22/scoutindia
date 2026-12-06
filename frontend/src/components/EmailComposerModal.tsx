@@ -33,7 +33,7 @@ export function EmailComposerModal({
   onClose,
   onSent,
 }: EmailComposerModalProps) {
-  const { verifiedEmails } = useWorkspace();
+  const { profile, verifiedEmails } = useWorkspace();
   const confirmedList = verifiedEmails.filter((v) => v.confirmed).map((v) => v.email);
 
   const [tone, setTone] = useState<"warm" | "concise" | "technical">("warm");
@@ -71,6 +71,18 @@ export function EmailComposerModal({
         person_id: targetMatch.person_id,
         tone: nextTone,
         length: nextLength,
+        profile: profile
+          ? {
+              name: profile.name,
+              email: profile.email,
+              headline: profile.headline,
+              education: profile.education,
+              past_companies: profile.past_companies,
+              skills: profile.skills,
+              interests: profile.interests,
+              target_roles: profile.target_roles,
+            }
+          : undefined,
       });
       setDraft(res);
       setSubject(res.subject);
