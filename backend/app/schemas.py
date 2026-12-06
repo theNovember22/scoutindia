@@ -1,14 +1,45 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+MAX_EDU_YEAR = datetime.now().year + 6
+
+
+class EducationEntry(BaseModel):
+    college: str = Field(..., min_length=1, max_length=180)
+    course: str = Field(..., min_length=1, max_length=80)
+    branch: Optional[str] = Field(default=None, max_length=120)
+    start_year: Optional[int] = Field(default=None, ge=1990, le=MAX_EDU_YEAR)
+    end_year: Optional[int] = Field(default=None, ge=1990, le=MAX_EDU_YEAR)
+    ongoing: bool = False
+
+    @model_validator(mode="after")
+    def validate_years(self) -> "EducationEntry":
+        if self.start_year is not None and self.end_year is not None:
+            if self.start_year > self.end_year:
+                raise ValueError("start_year must be less than or equal to end_year")
+        return self
+
+
+class EducationInfo(BaseModel):
+    ug: Optional[EducationEntry] = None
+    has_pg: bool = False
+    pg: Optional[EducationEntry] = None
+
+    @model_validator(mode="after")
+    def enforce_has_pg(self) -> "EducationInfo":
+        if not self.has_pg:
+            self.pg = None
+        return self
 
 
 class ProfileCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     email: Optional[str] = Field(default=None, max_length=160)
     headline: Optional[str] = Field(default=None, max_length=240)
-    education: list[str] = Field(default_factory=list)
+    education: EducationInfo = Field(default_factory=EducationInfo)
     past_companies: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
     interests: list[str] = Field(default_factory=list)
@@ -20,7 +51,7 @@ class ProfileUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     email: Optional[str] = Field(default=None, max_length=160)
     headline: Optional[str] = Field(default=None, max_length=240)
-    education: Optional[list[str]] = None
+    education: Optional[EducationInfo] = None
     past_companies: Optional[list[str]] = None
     skills: Optional[list[str]] = None
     interests: Optional[list[str]] = None
@@ -32,7 +63,7 @@ class ProfileOut(BaseModel):
     name: str
     email: Optional[str] = None
     headline: Optional[str] = None
-    education: list[str]
+    education: EducationInfo
     past_companies: list[str]
     skills: list[str]
     interests: list[str]

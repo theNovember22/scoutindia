@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import io
 import re
-from typing import Any
+from datetime import datetime
+from typing import Any, Optional
 
 import pdfplumber
 from docx import Document
@@ -97,6 +98,230 @@ def _match_terms(text: str, terms: list[str]) -> list[str]:
     return found
 
 
+UG_DEGREE_MAP: list[tuple[str, str]] = [
+    (r"\b(?:b\.?\s*tech|bachelor\s+of\s+technology)\b", "B.Tech"),
+    (r"\b(?:b\.?\s*e\.?|bachelor\s+of\s+engineering)\b", "B.E."),
+    (r"\b(?:b\.?\s*sc|bachelor\s+of\s+science)\b", "B.Sc"),
+    (r"\b(?:b\.?\s*c\.?\s*a|bachelor\s+of\s+computer\s+applications)\b", "BCA"),
+    (r"\b(?:b\.?\s*b\.?\s*a|bachelor\s+of\s+business\s+administration)\b", "BBA"),
+    (r"\b(?:b\.?\s*com|bachelor\s+of\s+commerce)\b", "B.Com"),
+    (r"\b(?:b\.?\s*des|bachelor\s+of\s+design)\b", "B.Des"),
+]
+
+PG_DEGREE_MAP: list[tuple[str, str]] = [
+    (r"\b(?:m\.?\s*tech|master\s+of\s+technology)\b", "M.Tech"),
+    (r"\b(?:m\.?\s*s\.?|master\s+of\s+science)\b", "M.S."),
+    (r"\b(?:m\.?\s*sc)\b", "M.Sc"),
+    (r"\b(?:m\.?\s*b\.?\s*a|master\s+of\s+business\s+administration|pgdm)\b", "MBA"),
+    (r"\b(?:m\.?\s*c\.?\s*a|master\s+of\s+computer\s+applications)\b", "MCA"),
+    (r"\b(?:m\.?\s*e\.?|master\s+of\s+engineering)\b", "M.E."),
+    (r"\b(?:ph\.?\s*d|doctorate)\b", "Ph.D"),
+]
+
+BRANCH_PATTERNS: list[str] = [
+    "Computer Science and Engineering",
+    "Computer Science & Engineering",
+    "Computer Science",
+    "Information Technology",
+    "Electronics and Communication Engineering",
+    "Electronics & Communication",
+    "Electronics",
+    "Electrical Engineering",
+    "Mechanical Engineering",
+    "Civil Engineering",
+    "Chemical Engineering",
+    "Artificial Intelligence",
+    "Data Science",
+    "Machine Learning",
+    "Mathematics and Computing",
+    "Aerospace Engineering",
+    "Biotechnology",
+]
+
+SECTION_STOP_RE = re.compile(
+    r"^(?:experience|work\s+experience|internships?|projects?|skills?|technical\s+skills|"
+    r"achievements?|publications?|certifications?|positions?\s+of\s+responsibility|"
+    r"extracurricular|interests?|summary|objective)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_education_lines(text: str) -> list[str]:
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    edu_idx = None
+    for i, ln in enumerate(lines):
+        clean_hdr = re.sub(r"[^a-zA-Z\s]", "", ln).strip().lower()
+        if clean_hdr in ("education", "academic background", "academics", "qualifications", "educational qualifications"):
+            edu_idx = i
+            break
+    if edu_idx is None:
+        return lines
+    collected: list[str] = []
+    for ln in lines[edu_idx + 1 :]:
+        if SECTION_STOP_RE.match(re.sub(r"^[^a-zA-Z]+", "", ln)):
+            break
+        collected.append(ln)
+    return collected if collected else lines
+
+
+def _extract_years(text: str) -> tuple[Optional[int], Optional[int], bool]:
+    cur_year = datetime.now().year
+    max_year = cur_year + 6
+    ongoing = bool(re.search(r"\b(present|ongoing|current|pursuing|expected)\b", text, re.IGNORECASE))
+
+    # Range: e.g. "2021 - 2025", "Aug 2021 – May 2025", "2024 - Present"
+    range_m = re.search(
+        r"(199\d|20[0-3]\d)\s*(?:[-–—to]+)\s*(199\d|20[0-3]\d|present|ongoing|current)",
+        text,
+        re.IGNORECASE,
+    )
+    if range_m:
+        sy = int(range_m.group(1))
+        end_raw = range_m.group(2).lower()
+        ey: Optional[int] = None
+        if end_raw.isdigit():
+            ey = int(end_raw)
+            if ey > cur_year:
+                ongoing = True
+        else:
+            ongoing = True
+        if not (1990 <= sy <= max_year):
+            sy = None  # type: ignore[assignment]
+        if ey is not None and not (1990 <= ey <= max_year):
+            ey = None
+        if sy is not None and ey is not None and sy > ey:
+            sy, ey = ey, sy
+        return sy, ey, ongoing
+
+    # Expected / Class of YYYY or single year
+    single_years = [int(y) for y in re.findall(r"\b(199\d|20[0-3]\d)\b", text)]
+    single_years = [y for y in single_years if 1990 <= y <= max_year]
+    if single_years:
+        ey = single_years[-1]
+        if ey > cur_year:
+            ongoing = True
+        return None, ey, ongoing
+
+    return None, None, ongoing
+
+
+def _extract_college(chunk: str) -> Optional[str]:
+    matched = _match_terms(chunk, EDUCATION_PATTERNS)
+    if matched:
+        return matched[0]
+    # Look for a segment containing University / Institute / College / School
+    for seg in re.split(r"[|\n]", chunk):
+        s = seg.strip()
+        if re.search(r"\b(university|institute|college|school|academy|iit|nit|iiit|bits|iim)\b", s, re.IGNORECASE):
+            # Strip trailing year ranges, GPA, or parentheses
+            s = re.sub(r"\(?\s*(?:199\d|20[0-3]\d).*$", "", s).strip(" ,-|–—")
+            s = re.sub(r"\b(?:cgpa|gpa|percentage)\b.*$", "", s, flags=re.IGNORECASE).strip(" ,-|–—")
+            if 3 <= len(s) <= 140:
+                return s
+    return None
+
+
+def _extract_branch(chunk: str) -> Optional[str]:
+    matched = _match_terms(chunk, BRANCH_PATTERNS)
+    if matched:
+        # Prefer the longest/most specific match
+        return max(matched, key=len)
+    m = re.search(
+        r"(?:b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?|m\.?\s*s\.?|b\.?\s*sc|m\.?\s*sc|bachelor|master)[^,\n]*?\s+(?:in|of|-)\s+([A-Za-z &/]{3,60})",
+        chunk,
+        re.IGNORECASE,
+    )
+    if m:
+        candidate = re.sub(r"\(?\s*(?:199\d|20[0-3]\d).*$", "", m.group(1)).strip(" ,.-()")
+        # Stop before known college keywords
+        candidate = re.split(r"\b(?:from|at|iit|nit|iiit|university|institute|college)\b", candidate, flags=re.IGNORECASE)[0].strip(" ,.-")
+        if 3 <= len(candidate) <= 80:
+            return candidate
+    return None
+
+
+def parse_education_structured(text: str) -> dict[str, Any]:
+    """Parse structured UG and PG education blocks from resume text."""
+    edu_lines = _extract_education_lines(text)
+    ug_entry: Optional[dict[str, Any]] = None
+    pg_entry: Optional[dict[str, Any]] = None
+
+    # Group lines into candidate chunks (current line + next line for multi-line entries)
+    i = 0
+    while i < len(edu_lines):
+        line = edu_lines[i]
+        next_line = edu_lines[i + 1] if i + 1 < len(edu_lines) else ""
+        two_line = f"{line}\n{next_line}" if next_line else line
+
+        found_pg: Optional[str] = None
+        for pat, label in PG_DEGREE_MAP:
+            if re.search(pat, line, re.IGNORECASE):
+                found_pg = label
+                break
+
+        found_ug: Optional[str] = None
+        if not found_pg:
+            for pat, label in UG_DEGREE_MAP:
+                if re.search(pat, line, re.IGNORECASE):
+                    found_ug = label
+                    break
+
+        if found_pg and pg_entry is None:
+            chunk = two_line if not _extract_college(line) else line
+            college = _extract_college(chunk)
+            if college:
+                sy, ey, ongoing = _extract_years(chunk)
+                pg_entry = {
+                    "college": college,
+                    "course": found_pg,
+                    "branch": _extract_branch(chunk),
+                    "start_year": sy,
+                    "end_year": ey,
+                    "ongoing": ongoing,
+                }
+                i += 2 if chunk == two_line and next_line else 1
+                continue
+
+        if found_ug and ug_entry is None:
+            chunk = two_line if not _extract_college(line) else line
+            college = _extract_college(chunk)
+            if college:
+                sy, ey, ongoing = _extract_years(chunk)
+                ug_entry = {
+                    "college": college,
+                    "course": found_ug,
+                    "branch": _extract_branch(chunk),
+                    "start_year": sy,
+                    "end_year": ey,
+                    "ongoing": ongoing,
+                }
+                i += 2 if chunk == two_line and next_line else 1
+                continue
+
+        i += 1
+
+    # Fallback: if no degree keyword matched, check for known college in edu_lines
+    if ug_entry is None and pg_entry is None:
+        joined = "\n".join(edu_lines)
+        colleges = _match_terms(joined, EDUCATION_PATTERNS)
+        if colleges:
+            sy, ey, ongoing = _extract_years(joined)
+            ug_entry = {
+                "college": colleges[0],
+                "course": "B.Tech",
+                "branch": _extract_branch(joined),
+                "start_year": sy,
+                "end_year": ey,
+                "ongoing": ongoing,
+            }
+
+    return {
+        "ug": ug_entry,
+        "has_pg": pg_entry is not None,
+        "pg": pg_entry,
+    }
+
+
 def parse_cv_text(text: str) -> dict[str, Any]:
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     email_match = re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", text)
@@ -110,15 +335,20 @@ def parse_cv_text(text: str) -> dict[str, Any]:
                 name = cleaned
                 break
 
-    education = _match_terms(text, EDUCATION_PATTERNS)
+    education = parse_education_structured(text)
     past_companies = _match_terms(text, COMPANY_PATTERNS)
     skills = _match_terms(text, SKILLS_TAXONOMY)
     interests = _match_terms(text, INTEREST_TAXONOMY)
 
     # Fallback headline
     headline = None
-    if education and skills:
-        headline = f"{education[0]} | {', '.join(skills[:4])}"
+    primary_college = (
+        (education["pg"] or {}).get("college")
+        if education.get("has_pg") and education.get("pg")
+        else (education.get("ug") or {}).get("college")
+    )
+    if primary_college and skills:
+        headline = f"{primary_college} | {', '.join(skills[:4])}"
     elif skills:
         headline = f"Builder skilled in {', '.join(skills[:4])}"
 

@@ -50,7 +50,7 @@ export const api = {
     name: string;
     email?: string;
     headline?: string;
-    education: string[];
+    education: Profile["education"];
     past_companies: string[];
     skills: string[];
     interests: string[];

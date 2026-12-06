@@ -17,12 +17,32 @@ def draft_grounded_email(
     first_name = person["name"].split()[0]
     user_name = profile.get("name") or "Candidate"
 
-    user_edu = profile.get("education") or []
+    raw_edu = profile.get("education")
+    user_edu: list[str] = []
+    if isinstance(raw_edu, dict):
+        if raw_edu.get("has_pg") and raw_edu.get("pg") and raw_edu["pg"].get("college"):
+            pg = raw_edu["pg"]
+            user_edu.append(f"{pg.get('course', 'PG')} at {pg['college']}")
+        if raw_edu.get("ug") and raw_edu["ug"].get("college"):
+            ug = raw_edu["ug"]
+            user_edu.append(f"{ug.get('course', 'UG')} at {ug['college']}")
+    elif isinstance(raw_edu, list):
+        user_edu = raw_edu
+
     user_past = profile.get("past_companies") or []
     user_skills = profile.get("skills") or []
 
     # Build grounded hook strictly from verified shared facts
-    edu_shared = [f.replace("Education: ", "") for f in shared_facts if f.startswith("Education: ")]
+    edu_shared = [
+        f.split(": ", 1)[1]
+        for f in shared_facts
+        if f.startswith("Education (same_college):")
+    ]
+    group_shared = [
+        f.split(": ", 1)[1]
+        for f in shared_facts
+        if f.startswith("Education (same_college_group):")
+    ]
     past_shared = [f.replace("Past company: ", "") for f in shared_facts if f.startswith("Past company: ")]
     skill_shared = [f.replace("Skill/Stack: ", "") for f in shared_facts if f.startswith("Skill/Stack: ")]
     domain_shared = [f.replace("Domain/Interest: ", "") for f in shared_facts if f.startswith("Domain/Interest: ")]
@@ -30,6 +50,8 @@ def draft_grounded_email(
     hook_parts: list[str] = []
     if edu_shared:
         hook_parts.append(f"fellow {edu_shared[0]} alum")
+    elif group_shared:
+        hook_parts.append(f"fellow {group_shared[0]} grad")
     if past_shared:
         hook_parts.append(f"having worked at {past_shared[0]}")
     if skill_shared:

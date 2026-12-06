@@ -5,12 +5,27 @@ export type OutreachStatus =
   | "Follow-up"
   | "Closed";
 
+export interface EducationEntry {
+  college: string;
+  course: string;
+  branch: string | null;
+  start_year: number | null;
+  end_year: number | null;
+  ongoing: boolean;
+}
+
+export interface EducationInfo {
+  ug: EducationEntry | null;
+  has_pg: boolean;
+  pg: EducationEntry | null;
+}
+
 export interface Profile {
   id: string;
   name: string;
   email: string | null;
   headline: string | null;
-  education: string[];
+  education: EducationInfo;
   past_companies: string[];
   skills: string[];
   interests: string[];

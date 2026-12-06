@@ -67,6 +67,53 @@ def get_user_db() -> Session:
         db.close()
 
 
+def migrate_education_json(raw_value: Any) -> dict[str, Any]:
+    """Migrate legacy list[str] education or normalize structured EducationInfo dict."""
+    if isinstance(raw_value, str):
+        try:
+            parsed = json.loads(raw_value)
+        except Exception:
+            parsed = []
+    else:
+        parsed = raw_value
+
+    if isinstance(parsed, dict) and ("ug" in parsed or "has_pg" in parsed or "pg" in parsed):
+        has_pg = bool(parsed.get("has_pg"))
+        pg = parsed.get("pg") if has_pg else None
+        return {"ug": parsed.get("ug"), "has_pg": has_pg, "pg": pg}
+
+    if isinstance(parsed, list) and parsed:
+        # Best-effort migration from legacy string[]
+        first = str(parsed[0]).strip()
+        ug_entry = (
+            {
+                "college": first,
+                "course": "Degree",
+                "branch": None,
+                "start_year": None,
+                "end_year": None,
+                "ongoing": False,
+            }
+            if first
+            else None
+        )
+        pg_entry = None
+        has_pg = False
+        if len(parsed) > 1 and str(parsed[1]).strip():
+            has_pg = True
+            pg_entry = {
+                "college": str(parsed[1]).strip(),
+                "course": "PG Degree",
+                "branch": None,
+                "start_year": None,
+                "end_year": None,
+                "ongoing": False,
+            }
+        return {"ug": ug_entry, "has_pg": has_pg, "pg": pg_entry}
+
+    return {"ug": None, "has_pg": False, "pg": None}
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 

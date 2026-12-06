@@ -21,6 +21,7 @@ from .db import (
     get_seed_counts,
     get_user_db,
     init_user_db,
+    migrate_education_json,
     now_iso,
 )
 from .drafter import draft_grounded_email
@@ -73,7 +74,7 @@ def _profile_row_to_dict(row: ProfileRow) -> dict:
         "name": row.name,
         "email": row.email,
         "headline": row.headline,
-        "education": json.loads(row.education_json),
+        "education": migrate_education_json(row.education_json),
         "past_companies": json.loads(row.past_companies_json),
         "skills": json.loads(row.skills_json),
         "interests": json.loads(row.interests_json),
@@ -121,7 +122,7 @@ def _create_profile_row(db: Session, data: dict) -> ProfileOut:
         name=data["name"],
         email=data.get("email"),
         headline=data.get("headline"),
-        education_json=json.dumps(data.get("education", [])),
+        education_json=json.dumps(migrate_education_json(data.get("education"))),
         past_companies_json=json.dumps(data.get("past_companies", [])),
         skills_json=json.dumps(data.get("skills", [])),
         interests_json=json.dumps(data.get("interests", [])),
@@ -205,7 +206,7 @@ def update_profile(
     if payload.headline is not None:
         row.headline = payload.headline
     if payload.education is not None:
-        row.education_json = json.dumps(payload.education)
+        row.education_json = json.dumps(payload.education.model_dump())
     if payload.past_companies is not None:
         row.past_companies_json = json.dumps(payload.past_companies)
     if payload.skills is not None:

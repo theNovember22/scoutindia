@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type {
+  EducationInfo,
   HealthStatus,
   MatchItem,
   OutreachItem,
@@ -27,6 +28,7 @@ import type {
 import { AuthHeaderControls } from "@/components/AuthHeaderControls";
 import { ChipEditor } from "@/components/ChipEditor";
 import { ClerkAuthBridge, type ClerkUserState } from "@/components/ClerkAuthBridge";
+import { EducationSection, hasEducationErrors } from "@/components/EducationSection";
 import { EmailComposerModal } from "@/components/EmailComposerModal";
 import { OutreachTracker } from "@/components/OutreachTracker";
 import { PersonDrawer } from "@/components/PersonDrawer";
@@ -88,7 +90,12 @@ export default function HomePage() {
   const [onboardingMode, setOnboardingMode] = useState<"upload" | "manual">("upload");
   const [manualName, setManualName] = useState("");
   const [manualEmail, setManualEmail] = useState("");
-  const [manualEdu, setManualEdu] = useState<string[]>([]);
+  const [manualEdu, setManualEdu] = useState<EducationInfo>({
+    ug: null,
+    has_pg: false,
+    pg: null,
+  });
+  const [wasUploadedFromCv, setWasUploadedFromCv] = useState(false);
   const [manualPast, setManualPast] = useState<string[]>([]);
   const [manualSkills, setManualSkills] = useState<string[]>([]);
   const [manualInterests, setManualInterests] = useState<string[]>([]);
@@ -184,6 +191,7 @@ export default function HomePage() {
     try {
       const prof = await api.uploadCv(file);
       setProfile(prof);
+      setWasUploadedFromCv(true);
       setReviewingProfile(true);
       setTab("profile");
       notify("CV parsed! Review & edit your extracted facts.");
@@ -534,11 +542,9 @@ export default function HomePage() {
                       />
                     </div>
                   </div>
-                  <ChipEditor
-                    label="Education"
-                    items={manualEdu}
+                  <EducationSection
+                    value={manualEdu}
                     onChange={setManualEdu}
-                    placeholder="e.g. IIT Bombay, BITS Pilani"
                   />
                   <ChipEditor
                     label="Past Companies"
@@ -612,9 +618,9 @@ export default function HomePage() {
               </div>
             </div>
 
-            <ChipEditor
-              label="Education"
-              items={profile.education}
+            <EducationSection
+              value={profile.education}
+              prefilledFromCv={wasUploadedFromCv}
               onChange={(education) => setProfile({ ...profile, education })}
             />
             <ChipEditor
@@ -637,8 +643,8 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleSaveProfileEdits}
-                disabled={submitting}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 cursor-pointer"
+                disabled={submitting || hasEducationErrors(profile.education)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 disabled:opacity-50 cursor-pointer"
               >
                 Save & Rank Matches
                 <ArrowRight className="w-4 h-4" />
