@@ -193,12 +193,17 @@ def send_test_email(
     body: str,
     confirmed_emails: Optional[list[str]] = None,
     provider: Optional[MailProvider] = None,
+    sender_name: Optional[str] = None,
+    candidate_details: Optional[str] = None,
 ) -> dict[str, Any]:
     if len(body) > MAX_BODY_CHARS:
         raise MailValidationError(f"Email body exceeds {MAX_BODY_CHARS} characters.")
 
     verified_target = validate_test_recipient(to_email, profile_email, confirmed_emails)
-    safe_html = _build_safe_html(body)
+    full_body = body.rstrip()
+    if candidate_details:
+        full_body = f"{full_body}\n\n---\nSent via ScoutIndia\n{candidate_details}"
+    safe_html = _build_safe_html(full_body)
     reply_to = (
         validate_email_syntax(profile_email)
         if profile_email and EMAIL_REGEX.match(profile_email.strip().lower())
@@ -209,7 +214,7 @@ def send_test_email(
     message_id = active_provider.send(
         to_email=verified_target,
         subject=subject.strip(),
-        text_body=body,
+        text_body=full_body,
         html_body=safe_html,
         reply_to=reply_to,
     )

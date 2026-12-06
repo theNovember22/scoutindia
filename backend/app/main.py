@@ -404,6 +404,12 @@ def send_email_test_only(
             detail="Profile not found — please re-save your profile or set your email first.",
         )
 
+    candidate_name = (row.name if row else None) or payload.sender_name or "Candidate"
+    candidate_details = f"Candidate: {candidate_name}"
+    if profile_email:
+        candidate_details += f" ({profile_email})"
+    candidate_details += f"\nIntended Contact: {person['name']} — {person['role']}, {person['company']['name']}"
+
     try:
         res = send_test_email(
             to_email=payload.to_email,
@@ -411,6 +417,8 @@ def send_email_test_only(
             subject=payload.subject,
             body=payload.body,
             confirmed_emails=confirmed_emails,
+            sender_name=candidate_name,
+            candidate_details=candidate_details,
         )
     except MailValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
