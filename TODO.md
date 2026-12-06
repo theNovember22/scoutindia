@@ -15,15 +15,15 @@
 - [x] Commit Phase 1
 
 ## Phase 2: FastAPI Backend
-- [ ] Set up FastAPI app, Pydantic schemas, SQLite (read-only seed) + Postgres/SQLite user DB
-- [ ] Implement CV parsing (`pdfplumber`/`python-docx` + regex + curated skills taxonomy)
-- [ ] Implement matching engine (TF-IDF/BM25 + `rapidfuzz` + rule-based overlap + human-readable reasons)
-- [ ] Implement grounded email drafting engine (templates + slot-filling from verified shared facts)
-- [ ] Implement test-only email send guard (`POST /api/emails/send`) + SMTP / Ethereal / local mail catcher
-- [ ] Implement outreach tracker CRUD (`GET/POST/PATCH /api/outreach`)
-- [ ] Add rate limiting, upload size limits, CORS, `/api/health`
-- [ ] Write `pytest` suite (parsing, matching, send guard, outreach)
-- [ ] Commit Phase 2
+- [x] Set up FastAPI app, Pydantic schemas, SQLite (read-only seed) + Postgres/SQLite user DB
+- [x] Implement CV parsing (`pdfplumber`/`python-docx` + regex + curated skills taxonomy)
+- [x] Implement matching engine (TF-IDF/BM25 + `rapidfuzz` + rule-based overlap + human-readable reasons)
+- [x] Implement grounded email drafting engine (templates + slot-filling from verified shared facts)
+- [x] Implement test-only email send guard (`POST /api/emails/send`) + SMTP / Ethereal / local mail catcher
+- [x] Implement outreach tracker CRUD (`GET/POST/PATCH /api/outreach`)
+- [x] Add rate limiting, upload size limits, CORS, `/api/health`
+- [x] Write `pytest` suite (parsing, matching, send guard, outreach)
+- [x] Commit Phase 2
 
 ## Phase 3: Next.js Frontend
 - [ ] Scaffold Next.js App Router + TypeScript + Tailwind CSS + Framer Motion + Lucide icons

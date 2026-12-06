@@ -1,0 +1,47 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+
+class Settings:
+    APP_NAME: str = "ScoutIndia API"
+    VERSION: str = "1.0.0"
+
+    # Read-only seeded startups DB
+    SEED_DB_PATH: Path = Path(
+        os.getenv("SEED_DB_PATH", str(ROOT_DIR / "data" / "startups.db"))
+    )
+
+    # Per-user state DB (Neon Postgres in production, SQLite fallback locally)
+    _raw_db_url: str = os.getenv(
+        "DATABASE_URL", f"sqlite:///{Path(__file__).resolve().parent.parent / 'user_state.db'}"
+    )
+    if _raw_db_url.startswith("postgres://"):
+        _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    DATABASE_URL: str = _raw_db_url
+
+    CORS_ORIGINS: list[str] = [
+        o.strip()
+        for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+        if o.strip()
+    ]
+
+    # Hard safeguard: test emails can ONLY be sent to this address (or the user's own email)
+    TEST_RECIPIENT_EMAIL: str = os.getenv("TEST_RECIPIENT_EMAIL", "").strip().lower()
+
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "").strip()
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "").strip()
+    SMTP_PASS: str = os.getenv("SMTP_PASS", "").strip()
+    SMTP_FROM: str = os.getenv("SMTP_FROM", "noreply@scoutindia.local").strip()
+
+    MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "5"))
+    RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
+
+
+settings = Settings()
