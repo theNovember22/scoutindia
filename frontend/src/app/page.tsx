@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -24,8 +24,10 @@ import type {
   OutreachItem,
   Profile,
 } from "@/lib/types";
+import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { AuthHeaderControls } from "@/components/AuthHeaderControls";
 import { ChipEditor } from "@/components/ChipEditor";
+import { ClerkAuthBridge, type ClerkUserState } from "@/components/ClerkAuthBridge";
 import { EmailComposerModal } from "@/components/EmailComposerModal";
 import { OutreachTracker } from "@/components/OutreachTracker";
 import { PersonDrawer } from "@/components/PersonDrawer";
@@ -50,6 +52,14 @@ const CITIES = ["All", "Bengaluru", "Mumbai", "Delhi NCR", "Chennai", "Hyderabad
 const STAGES = ["All", "Seed", "Series A", "Series B", "Series C", "Growth", "Bootstrapped", "Public/Unicorn"];
 
 export default function HomePage() {
+  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  const [authState, setAuthState] = useState<ClerkUserState>({
+    isLoaded: !clerkEnabled,
+    isSignedIn: !clerkEnabled,
+    email: null,
+    fullName: null,
+  });
+
   const [dark, setDark] = useState(false);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [warmingUp, setWarmingUp] = useState(true);
@@ -90,6 +100,18 @@ export default function HomePage() {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
   };
+
+  const handleAuthChange = useCallback((next: ClerkUserState) => {
+    setAuthState(next);
+  }, []);
+
+  // Pre-fill manual form when user signs in via Clerk
+  useEffect(() => {
+    if (authState.isSignedIn) {
+      if (authState.fullName && !manualName) setManualName(authState.fullName);
+      if (authState.email && !manualEmail) setManualEmail(authState.email);
+    }
+  }, [authState.isSignedIn, authState.fullName, authState.email, manualName, manualEmail]);
 
   // Theme sync
   useEffect(() => {
@@ -151,6 +173,10 @@ export default function HomePage() {
   };
 
   const handleFileUpload = async (file: File) => {
+    if (clerkEnabled && !authState.isSignedIn) {
+      notify("Please sign in with a registered account, or register your email first.");
+      return;
+    }
     setSubmitting(true);
     try {
       const prof = await api.uploadCv(file);
@@ -167,6 +193,10 @@ export default function HomePage() {
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (clerkEnabled && !authState.isSignedIn) {
+      notify("Please sign in with a registered account, or register your email first.");
+      return;
+    }
     if (!manualName.trim()) {
       notify("Please enter your name");
       return;
@@ -244,6 +274,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {clerkEnabled && <ClerkAuthBridge onChange={handleAuthChange} />}
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 glass-panel border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -410,7 +441,39 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {onboardingMode === "upload" ? (
+              {clerkEnabled && !authState.isSignedIn ? (
+                <div className="flex flex-col items-center justify-center gap-4 p-8 sm:p-10 rounded-2xl border border-[var(--border)] bg-[var(--bg)]/70 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+                    <UserCheck className="w-6 h-6" />
+                  </div>
+                  <div className="max-w-md space-y-1.5">
+                    <h3 className="text-base font-semibold">
+                      Sign in to upload your resume
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                      Log in with your registered email to upload a CV or save your outreach. If your email isn&apos;t registered yet, create an account first.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <SignInButton mode="modal">
+                      <button
+                        type="button"
+                        className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 transition cursor-pointer"
+                      >
+                        Sign in (Registered User)
+                      </button>
+                    </SignInButton>
+                    <SignUpButton mode="modal">
+                      <button
+                        type="button"
+                        className="px-5 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] transition cursor-pointer"
+                      >
+                        Register New Email
+                      </button>
+                    </SignUpButton>
+                  </div>
+                </div>
+              ) : onboardingMode === "upload" ? (
                 <label className="flex flex-col items-center justify-center gap-3 p-10 rounded-2xl border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)] bg-[var(--bg)]/60 transition cursor-pointer text-center">
                   <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
                     <FileUp className="w-6 h-6" />
