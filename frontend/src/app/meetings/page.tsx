@@ -57,7 +57,7 @@ export default function MeetingsPage() {
         <div className="max-w-xl mx-auto py-16 text-center space-y-3">
           <h1 className="text-2xl font-semibold">Meetings</h1>
           <p className="text-sm text-[var(--text-muted)]">Load a profile first to log calls.</p>
-          <Link href="/" className="inline-block px-5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]">
+          <Link href="/" className="btn-action-blue inline-block px-5 py-2.5 rounded-2xl text-xs font-semibold">
             Get Started
           </Link>
         </div>
@@ -152,7 +152,7 @@ export default function MeetingsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+              className="btn-action-blue w-full py-2.5 rounded-2xl text-xs font-semibold cursor-pointer"
             >
               {saving ? "Saving..." : "Log Meeting"}
             </button>

@@ -102,7 +102,7 @@ export default function LandingPage() {
       <header className="liquid-glass border-b border-[var(--border)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center font-bold text-sm">
+            <div className="brand-logo-badge w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm">
               S
             </div>
             <div>

@@ -216,10 +216,10 @@ export function EmailComposerModal({
                             setTone(t);
                             generateDraft(match, t, length);
                           }}
-                          className={`px-3 py-1 rounded-full text-xs font-medium capitalize cursor-pointer ${
+                          className={`px-3 py-1 rounded-full text-xs font-medium capitalize cursor-pointer transition-all ${
                             tone === t
-                              ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
-                              : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                              ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25"
+                              : "text-[var(--text-muted)] hover:bg-white/40 dark:hover:bg-white/10"
                           }`}
                         >
                           {t}
@@ -235,10 +235,10 @@ export function EmailComposerModal({
                             setLength(l);
                             generateDraft(match, tone, l);
                           }}
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize cursor-pointer transition-all ${
                             length === l
-                              ? "bg-[var(--text)] text-[var(--surface)]"
-                              : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                              ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25"
+                              : "text-[var(--text-muted)] hover:bg-white/40 dark:hover:bg-white/10"
                           }`}
                         >
                           {l}

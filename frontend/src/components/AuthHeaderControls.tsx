@@ -19,7 +19,7 @@ export function AuthHeaderControls({ clerkEnabled }: { clerkEnabled: boolean }) 
         <SignUpButton mode="modal">
           <button
             type="button"
-            className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 transition cursor-pointer"
+            className="btn-action-blue px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
           >
             Sign up
           </button>

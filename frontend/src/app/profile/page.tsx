@@ -123,7 +123,7 @@ export default function ProfilePage() {
         <div className="max-w-xl mx-auto py-16 text-center space-y-3">
           <h1 className="text-2xl font-semibold">Profile</h1>
           <p className="text-sm text-[var(--text-muted)]">Upload a CV or load the sample profile first.</p>
-          <Link href="/" className="inline-block px-5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]">
+          <Link href="/" className="btn-action-blue inline-block px-5 py-2.5 rounded-2xl text-xs font-semibold">
             Get Started
           </Link>
         </div>
@@ -213,7 +213,7 @@ export default function ProfilePage() {
                     type="button"
                     onClick={handleConfirmOtp}
                     disabled={verifying || otpCode.length < 6}
-                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                    className="btn-action-blue px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     Confirm
                   </button>
@@ -248,7 +248,7 @@ export default function ProfilePage() {
               type="button"
               onClick={handleSave}
               disabled={saving || hasEducationErrors(profile.education)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-[var(--accent-contrast)] disabled:opacity-50 cursor-pointer"
+              className="btn-action-blue inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
             >
               {saving ? "Saving..." : "Save & Rank Matches"}
               <ArrowRight className="w-4 h-4" />

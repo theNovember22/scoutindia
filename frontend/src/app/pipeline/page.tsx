@@ -60,7 +60,7 @@ export default function PipelinePage() {
         <div className="max-w-xl mx-auto py-16 text-center space-y-3">
           <h1 className="text-2xl font-semibold">Pipeline</h1>
           <p className="text-sm text-[var(--text-muted)]">Load a profile first to track outreach.</p>
-          <Link href="/" className="inline-block px-5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]">
+          <Link href="/" className="btn-action-blue inline-block px-5 py-2.5 rounded-2xl text-xs font-semibold">
             Get Started
           </Link>
         </div>
@@ -83,7 +83,7 @@ export default function PipelinePage() {
               type="button"
               onClick={() => setView("kanban")}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                view === "kanban" ? "bg-[var(--accent)] text-[var(--accent-contrast)]" : "text-[var(--text-muted)]"
+                view === "kanban" ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25" : "text-[var(--text-muted)]"
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" /> Board
@@ -92,7 +92,7 @@ export default function PipelinePage() {
               type="button"
               onClick={() => setView("table")}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                view === "table" ? "bg-[var(--accent)] text-[var(--accent-contrast)]" : "text-[var(--text-muted)]"
+                view === "table" ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25" : "text-[var(--text-muted)]"
               }`}
             >
               <TableIcon className="w-3.5 h-3.5" /> Table
@@ -161,7 +161,7 @@ export default function PipelinePage() {
                             />
                             <div className="flex justify-end gap-1">
                               <button onClick={() => setEditingId(null)} className="text-[10px] px-2 py-0.5 text-[var(--text-muted)]">Cancel</button>
-                              <button onClick={() => saveNotes(item)} className="text-[10px] px-2 py-0.5 rounded bg-[var(--accent)] text-[var(--accent-contrast)]">Save</button>
+                              <button onClick={() => saveNotes(item)} className="btn-action-blue text-[10px] px-2.5 py-0.5 rounded-lg font-semibold cursor-pointer">Save</button>
                             </div>
                           </div>
                         ) : (

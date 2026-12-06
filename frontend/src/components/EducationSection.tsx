@@ -377,7 +377,7 @@ export function EducationSection({
               }
               className={`px-3.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                 value.has_pg
-                  ? "bg-[var(--accent)] text-[var(--accent-contrast)] shadow-xs"
+                  ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25"
                   : "text-[var(--text-muted)]"
               }`}
             >

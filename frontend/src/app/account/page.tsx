@@ -113,7 +113,7 @@ export default function AccountPage() {
         <div className="max-w-xl mx-auto py-16 text-center space-y-3">
           <h1 className="text-2xl font-semibold">Account</h1>
           <p className="text-sm text-[var(--text-muted)]">Load a profile first to manage account settings.</p>
-          <Link href="/" className="inline-block px-5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]">
+          <Link href="/" className="btn-action-blue inline-block px-5 py-2.5 rounded-2xl text-xs font-semibold">
             Get Started
           </Link>
         </div>
@@ -280,7 +280,7 @@ export default function AccountPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                  className="btn-action-blue inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save Settings"}
                 </button>
@@ -364,7 +364,7 @@ export default function AccountPage() {
                           notify(e instanceof Error ? e.message : "Invalid code");
                         }
                       }}
-                      className="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                      className="btn-action-blue px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer"
                     >
                       Confirm
                     </button>

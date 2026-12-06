@@ -123,7 +123,7 @@ function MessagesInner() {
       <div className="max-w-xl mx-auto py-16 text-center space-y-3">
         <h1 className="text-2xl font-semibold">Messages</h1>
         <p className="text-sm text-[var(--text-muted)]">Load a profile first to compose grounded emails.</p>
-        <Link href="/" className="inline-block px-5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]">
+        <Link href="/" className="btn-action-blue inline-block px-5 py-2.5 rounded-2xl text-xs font-semibold">
           Get Started
         </Link>
       </div>
@@ -199,8 +199,10 @@ function MessagesInner() {
                           setTone(t);
                           loadDraft(activeContact.person_id, t, length);
                         }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize cursor-pointer ${
-                          tone === t ? "bg-[var(--accent)] text-[var(--accent-contrast)]" : "bg-[var(--surface-muted)]"
+                        className={`px-3 py-1 rounded-full text-[11px] font-medium capitalize cursor-pointer transition-all ${
+                          tone === t
+                            ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25"
+                            : "text-[var(--text-muted)] hover:bg-white/40 dark:hover:bg-white/10"
                         }`}
                       >
                         {t}
@@ -216,8 +218,10 @@ function MessagesInner() {
                           setLength(l);
                           loadDraft(activeContact.person_id, tone, l);
                         }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize cursor-pointer ${
-                          length === l ? "bg-[var(--text)] text-[var(--surface)]" : "bg-[var(--surface-muted)]"
+                        className={`px-3 py-1 rounded-full text-[11px] font-medium capitalize cursor-pointer transition-all ${
+                          length === l
+                            ? "liquid-glass-pill font-semibold text-[var(--text)] border border-white/90 dark:border-white/25"
+                            : "text-[var(--text-muted)] hover:bg-white/40 dark:hover:bg-white/10"
                         }`}
                       >
                         {l}
@@ -258,7 +262,7 @@ function MessagesInner() {
                     type="button"
                     onClick={handleSendTest}
                     disabled={sending || !toEmail.trim()}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] disabled:opacity-50 cursor-pointer"
+                    className="btn-action-blue inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold disabled:opacity-40 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     {sending ? "Sending..." : "Send test to me"}
