@@ -353,7 +353,7 @@ export function EmailComposerModal({
                   type="button"
                   onClick={handleSend}
                   disabled={sending || confirmedList.length === 0 || !toEmail.trim()}
-                  className="btn-action-green inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
+                  className="btn-action-blue inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   {sending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

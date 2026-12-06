@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* Logo + Collapse Chevron */}
             <div className="flex items-center justify-between gap-2 px-1 pt-1">
               <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-                <div className="btn-mono-primary w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
+                <div className="brand-logo-badge w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
                   S
                 </div>
                 {!collapsed && (
@@ -256,7 +256,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                 title="Toggle theme"
               >
-                {dark ? <Sun className="w-4 h-4" strokeWidth={1.5} /> : <Moon className="w-4 h-4" strokeWidth={1.5} />}
+                {dark ? (
+                  <Sun className="w-4 h-4 text-amber-400" strokeWidth={1.5} />
+                ) : (
+                  <Moon className="w-4 h-4 text-indigo-600" strokeWidth={1.5} />
+                )}
               </button>
               <div className="relative">
                 <button
@@ -319,7 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Mobile Top Bar */}
         <header className="md:hidden sticky top-2 z-40 mx-3 mt-2 h-13 px-3.5 rounded-2xl liquid-glass flex items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="btn-mono-primary w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs">
+            <div className="brand-logo-badge w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs">
               S
             </div>
             <span className="font-semibold text-sm tracking-tight">ScoutIndia</span>

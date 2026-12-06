@@ -1,43 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f5f5f7;
+  --bg: #eef1f6;
   --surface: #ffffff;
-  --surface-elevated: rgba(255, 255, 255, 0.58);
+  --surface-elevated: rgba(255, 255, 255, 0.56);
   --surface-solid: rgba(255, 255, 255, 0.72);
-  --surface-muted: rgba(0, 0, 0, 0.045);
-  --border: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.16);
-  --glass-bg: rgba(255, 255, 255, 0.42);
-  --glass-bg-strong: rgba(255, 255, 255, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.88);
-  --glass-ring: rgba(0, 0, 0, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.96);
-  --glass-gloss: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.16) 38%, rgba(255, 255, 255, 0) 60%);
+  --surface-muted: rgba(15, 23, 42, 0.05);
+  --border: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --glass-bg: rgba(255, 255, 255, 0.48);
+  --glass-bg-strong: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-ring: rgba(15, 23, 42, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.98);
+  --glass-gloss: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(255, 255, 255, 0) 62%);
   --glass-shadow:
-    0 24px 56px -14px rgba(0, 0, 0, 0.16),
-    0 6px 20px -4px rgba(0, 0, 0, 0.08);
+    0 20px 48px -12px rgba(15, 23, 42, 0.14),
+    0 6px 18px -4px rgba(15, 23, 42, 0.08);
   --text: #0a0a0a;
-  --text-muted: #525252;
-  --text-subtle: #737373;
-  /* Strict Monochrome Primary */
+  --text-muted: #52525b;
+  --text-subtle: #71717a;
+  /* Monochrome Navigation & Structural Primary */
   --accent: #0a0a0a;
-  --accent-soft: rgba(0, 0, 0, 0.07);
+  --accent-soft: rgba(15, 23, 42, 0.07);
   --accent-contrast: #ffffff;
-  --primary-from: #2a2a2a;
-  --primary-to: #000000;
+  --primary-from: #27272a;
+  --primary-to: #09090b;
   --primary-text: #ffffff;
-  --focus-ring: #000000;
+  --focus-ring: #0071e3;
   /* Semantic Accents (Apple-style purposeful color) */
   --match-blue: #0071e3;
-  --match-blue-soft: rgba(0, 113, 227, 0.1);
+  --match-blue-soft: rgba(0, 113, 227, 0.11);
   --action-red: #dc2626;
   --action-red-soft: rgba(220, 38, 38, 0.1);
-  --shimmer-base: rgba(0, 0, 0, 0.06);
-  --shimmer-peak: rgba(255, 255, 255, 0.65);
-  --ambient-blob-a: rgba(0, 0, 0, 0.12);
-  --ambient-blob-b: rgba(0, 0, 0, 0.09);
-  --ambient-blob-c: rgba(0, 0, 0, 0.07);
+  --shimmer-base: rgba(15, 23, 42, 0.06);
+  --shimmer-peak: rgba(255, 255, 255, 0.72);
+  /* Soft macOS Light-Mode Wallpaper Mesh behind Glass */
+  --ambient-blob-a: rgba(56, 189, 248, 0.24);
+  --ambient-blob-b: rgba(99, 102, 241, 0.18);
+  --ambient-blob-c: rgba(16, 185, 129, 0.14);
 }
 
 .dark {
@@ -195,6 +196,36 @@ body {
 
 .btn-action-green:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* Blue Gradient Action (Send Email / Verify / Save) */
+.btn-action-blue {
+  background: linear-gradient(180deg, #0a84ff 0%, #0060df 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 10px 24px -6px rgba(0, 113, 227, 0.45);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, opacity 150ms ease;
+}
+
+.btn-action-blue:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 14px 28px -6px rgba(0, 113, 227, 0.52);
+}
+
+.btn-action-blue:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Brand Logo Gradient */
+.brand-logo-badge {
+  background: linear-gradient(135deg, #18181b 0%, #312e81 55%, #0071e3 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 16px -4px rgba(49, 46, 129, 0.45);
 }
 
 /* Red Destructive Action (Delete / Remove) */

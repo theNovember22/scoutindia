@@ -189,7 +189,7 @@ export default function ProfilePage() {
                     type="button"
                     onClick={handleStartOtp}
                     disabled={verifying || !profile.email?.trim()}
-                    className="btn-mono-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold disabled:opacity-40 shrink-0 cursor-pointer"
+                    className="btn-action-blue inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold disabled:opacity-40 shrink-0 cursor-pointer"
                   >
                     <MailCheck className="w-3.5 h-3.5" />
                     {verifying ? "Sending..." : "Verify email"}
