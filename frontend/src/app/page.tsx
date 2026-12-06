@@ -143,7 +143,7 @@ export default function LandingPage() {
             Indian startup outreach workspace · Zero paid APIs
           </div>
           <h1 className="font-serif-display text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.06]">
-            Find the right Indian startup founders — and write emails grounded in{" "}
+            Find the right Indian startup founders and write emails grounded in{" "}
             <span className="underline decoration-2 underline-offset-4">real</span> shared facts.
           </h1>
           <p className="text-base text-[var(--text-muted)] max-w-2xl mx-auto">
