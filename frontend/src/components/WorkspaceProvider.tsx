@@ -16,6 +16,7 @@ import type {
   MeetingItem,
   OutreachItem,
   Profile,
+  TestAddress,
   UserSettings,
 } from "@/lib/types";
 
@@ -24,6 +25,8 @@ interface WorkspaceContextValue {
   authUser: ClerkUserState;
   profile: Profile | null;
   setProfile: (p: Profile | null) => void;
+  verifiedEmails: TestAddress[];
+  refreshVerifiedEmails: (prof?: Profile) => Promise<void>;
   settings: UserSettings | null;
   setSettings: (s: UserSettings | null) => void;
   matches: MatchItem[];
@@ -68,6 +71,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [matchesError, setMatchesError] = useState<string | null>(null);
   const [outreach, setOutreach] = useState<OutreachItem[]>([]);
   const [meetings, setMeetings] = useState<MeetingItem[]>([]);
+  const [verifiedEmails, setVerifiedEmails] = useState<TestAddress[]>([]);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [dark, setDark] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -174,13 +178,28 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [authUser.isSignedIn, authUser.fullName, authUser.email, profile, setProfile]);
 
+  const refreshVerifiedEmails = useCallback(
+    async (profArg?: Profile) => {
+      const target = profArg || profile;
+      if (!target) return;
+      try {
+        const list = await api.listTestAddresses(target.id);
+        setVerifiedEmails(list);
+      } catch {
+        // ignore
+      }
+    },
+    [profile]
+  );
+
   useEffect(() => {
     if (!profile) return;
     refreshMatches(profile);
     refreshOutreach(profile);
     refreshMeetings(profile);
+    refreshVerifiedEmails(profile);
     api.getSettings(profile.id).then(setSettings).catch(() => {});
-  }, [profile, refreshMatches, refreshOutreach, refreshMeetings]);
+  }, [profile, refreshMatches, refreshOutreach, refreshMeetings, refreshVerifiedEmails]);
 
   const loadSampleProfile = useCallback(async () => {
     const prof = await api.createSampleProfile();
@@ -196,6 +215,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         authUser,
         profile,
         setProfile,
+        verifiedEmails,
+        refreshVerifiedEmails,
         settings,
         setSettings,
         matches,

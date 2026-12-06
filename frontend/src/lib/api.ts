@@ -157,6 +157,24 @@ export const api = {
       body: JSON.stringify({ profile_id: profileId, email }),
     }),
 
+  verifyEmailStart: (payload: {
+    profile_id: string;
+    email: string;
+    website_url?: string;
+    pow_ts: string;
+    pow_nonce: string;
+  }) =>
+    request<TestAddress>("/api/email/verify/start", {
+      method: "POST",
+      body: JSON.stringify({ website_url: "", ...payload }),
+    }),
+
+  verifyEmailConfirm: (payload: { profile_id: string; email: string; code: string }) =>
+    request<TestAddress>("/api/email/verify/confirm", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   confirmTestAddress: (profileId: string, email: string, code: string) =>
     request<TestAddress>("/api/test-addresses/confirm", {
       method: "POST",

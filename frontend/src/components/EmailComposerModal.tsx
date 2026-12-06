@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
+  CheckCircle2,
   ChevronDown,
   Copy,
   Loader2,
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { EmailDraft, MatchItem } from "@/lib/types";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 
 interface EmailComposerModalProps {
   profileId: string;
@@ -30,12 +33,15 @@ export function EmailComposerModal({
   onClose,
   onSent,
 }: EmailComposerModalProps) {
+  const { verifiedEmails } = useWorkspace();
+  const confirmedList = verifiedEmails.filter((v) => v.confirmed).map((v) => v.email);
+
   const [tone, setTone] = useState<"warm" | "concise" | "technical">("warm");
   const [length, setLength] = useState<"short" | "medium">("short");
   const [draft, setDraft] = useState<EmailDraft | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [toEmail, setToEmail] = useState(profileEmail || "");
+  const [toEmail, setToEmail] = useState(confirmedList[0] || profileEmail || "");
 
   const [showOptions, setShowOptions] = useState(false);
   const [showFacts, setShowFacts] = useState(false);
@@ -45,8 +51,12 @@ export function EmailComposerModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (profileEmail) setToEmail(profileEmail);
-  }, [profileEmail]);
+    if (confirmedList.length > 0 && !confirmedList.includes(toEmail)) {
+      setToEmail(confirmedList[0]);
+    } else if (!toEmail && profileEmail) {
+      setToEmail(profileEmail);
+    }
+  }, [confirmedList, profileEmail, toEmail]);
 
   const generateDraft = async (
     targetMatch: MatchItem,
@@ -234,21 +244,47 @@ export function EmailComposerModal({
                 )}
               </div>
 
-              {/* Send to */}
+              {/* Locked Verified Recipient Chip */}
               <div>
                 <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                   Send to
                 </label>
-                <input
-                  type="email"
-                  value={toEmail}
-                  onChange={(e) => setToEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-sm font-mono-code outline-none"
-                />
+                {confirmedList.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono-code bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {toEmail || confirmedList[0]}
+                    </span>
+                    {confirmedList.length > 1 && (
+                      <select
+                        value={toEmail}
+                        onChange={(e) => setToEmail(e.target.value)}
+                        aria-label="Select verified recipient"
+                        className="px-2.5 py-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs outline-none"
+                      >
+                        {confirmedList.map((ce) => (
+                          <option key={ce} value={ce}>{ce}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs flex items-center justify-between gap-2">
+                    <span className="text-amber-700 dark:text-amber-300">
+                      Verify your email to send test emails to yourself.
+                    </span>
+                    <Link
+                      href="/profile"
+                      onClick={onClose}
+                      className="font-semibold text-[var(--accent)] underline shrink-0"
+                    >
+                      Verify email →
+                    </Link>
+                  </div>
+                )}
                 <p className="mt-1.5 text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  Test mode: emails are delivered only to addresses you own.
+                  Test mode: delivered only to your verified email.
                 </p>
               </div>
 
@@ -302,7 +338,7 @@ export function EmailComposerModal({
                 <button
                   type="button"
                   onClick={handleSend}
-                  disabled={sending || !toEmail.trim()}
+                  disabled={sending || confirmedList.length === 0 || !toEmail.trim()}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-95 disabled:opacity-50 cursor-pointer"
                 >
                   {sending ? (

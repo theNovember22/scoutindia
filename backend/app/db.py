@@ -57,8 +57,11 @@ class VerifiedTestEmailRow(Base):
 
     id = Column(String(64), primary_key=True)
     profile_id = Column(String(64), nullable=False, index=True)
-    email = Column(String(160), nullable=False)
-    code = Column(String(12), nullable=False)
+    email = Column(String(160), nullable=False, index=True)
+    code = Column(String(12), nullable=False, default="")
+    code_hash = Column(String(128), nullable=False, default="")
+    expires_at = Column(String(64), nullable=True)
+    attempts = Column(Integer, nullable=False, default=0)
     confirmed = Column(Boolean, nullable=False, default=False)
     created_at = Column(String(64), nullable=False)
     confirmed_at = Column(String(64), nullable=True)
@@ -125,6 +128,12 @@ def init_user_db() -> None:
                 conn.commit()
             if "provider_message_id" not in cols:
                 conn.exec_driver_sql("ALTER TABLE outreach ADD COLUMN provider_message_id VARCHAR(160)")
+                conn.commit()
+            vcols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(verified_test_emails)").fetchall()]
+            if vcols and "code_hash" not in vcols:
+                conn.exec_driver_sql("ALTER TABLE verified_test_emails ADD COLUMN code_hash VARCHAR(128) DEFAULT ''")
+                conn.exec_driver_sql("ALTER TABLE verified_test_emails ADD COLUMN expires_at VARCHAR(64)")
+                conn.exec_driver_sql("ALTER TABLE verified_test_emails ADD COLUMN attempts INTEGER DEFAULT 0")
                 conn.commit()
     _DB_INITIALIZED = True
 

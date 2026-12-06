@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 import smtplib
@@ -15,7 +16,28 @@ from .db import is_email_in_people_table
 EMAIL_REGEX = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$")
 RESERVED_DOMAINS = ("example.com", "example.org", "example.net")
 RESERVED_TLDS = (".invalid", ".test", ".localhost")
+DISPOSABLE_DOMAINS = {
+    "mailinator.com",
+    "guerrillamail.com",
+    "guerrillamail.org",
+    "tempmail.com",
+    "temp-mail.org",
+    "10minutemail.com",
+    "yopmail.com",
+    "throwawaymail.com",
+    "sharklasers.com",
+    "trashmail.com",
+    "getnada.com",
+    "dispostable.com",
+    "fakeinbox.com",
+    "mohmal.com",
+    "maildrop.cc",
+    "mintemail.com",
+    "emailondeck.com",
+    "burnermail.io",
+}
 MAX_BODY_CHARS = 5000
+TEST_FOOTER = "Sent by ScoutIndia as a test to yourself. No real founder was emailed."
 
 
 class SendGuardError(ValueError):
@@ -24,6 +46,15 @@ class SendGuardError(ValueError):
 
 class MailValidationError(ValueError):
     """Raised when email syntax or body length is invalid."""
+
+
+def hash_otp(code: str) -> str:
+    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
+
+
+def verify_pow(email: str, pow_ts: str, pow_nonce: str) -> bool:
+    digest = hashlib.sha256(f"{email.strip().lower()}:{pow_ts}:{pow_nonce}".encode("utf-8")).hexdigest()
+    return digest.startswith("00")
 
 
 def validate_email_syntax(email: str) -> str:
@@ -40,39 +71,38 @@ def is_reserved_or_synthetic_domain(email: str) -> bool:
     return any(domain.endswith(tld) for tld in RESERVED_TLDS)
 
 
+def is_disposable_domain(email: str) -> bool:
+    domain = email.strip().lower().split("@")[-1]
+    return domain in DISPOSABLE_DOMAINS
+
+
+def check_address_allowed_for_otp(email: str) -> str:
+    target = validate_email_syntax(email)
+    if is_reserved_or_synthetic_domain(target):
+        raise SendGuardError(f"Blocked '{target}': reserved/synthetic domains cannot be used.")
+    if is_disposable_domain(target):
+        raise SendGuardError(f"Blocked '{target}': disposable email domains are not permitted.")
+    if is_email_in_people_table(target):
+        raise SendGuardError(f"Blocked '{target}': this address belongs to a contact in the database.")
+    return target
+
+
 def validate_test_recipient(
     to_email: str,
-    profile_email: Optional[str],
     confirmed_emails: Optional[list[str]] = None,
 ) -> str:
-    target = validate_email_syntax(to_email)
-
-    if is_reserved_or_synthetic_domain(target):
-        raise SendGuardError(
-            f"Blocked send to '{target}': reserved/synthetic domains (example.com, .invalid) cannot receive mail."
-        )
-
-    if is_email_in_people_table(target):
-        raise SendGuardError(
-            f"Blocked send to '{target}': this address belongs to a contact in the database. Test mode only delivers to your own address."
-        )
+    target = check_address_allowed_for_otp(to_email)
 
     allowed: set[str] = set()
     if settings.TEST_RECIPIENT_EMAIL and not is_reserved_or_synthetic_domain(settings.TEST_RECIPIENT_EMAIL):
         allowed.add(settings.TEST_RECIPIENT_EMAIL.strip().lower())
-    if profile_email and not is_reserved_or_synthetic_domain(profile_email):
-        allowed.add(profile_email.strip().lower())
     for ce in confirmed_emails or []:
         if ce and not is_reserved_or_synthetic_domain(ce):
             allowed.add(ce.strip().lower())
 
-    if not allowed:
+    if not allowed or target not in allowed:
         raise SendGuardError(
-            "Test mode requires your own email on your profile (or a confirmed test address under Account > Outreach)."
-        )
-    if target not in allowed:
-        raise SendGuardError(
-            f"Test-mode safeguard blocked send to '{target}'. Only your own verified addresses ({', '.join(sorted(allowed))}) are permitted."
+            "Verify your email to send test emails to yourself. Non-verified recipients are blocked."
         )
     return target
 
@@ -81,6 +111,13 @@ def _build_safe_html(body: str) -> str:
     escaped = html.escape(body)
     paragraphs = "".join(f"<p>{line or '&nbsp;'}</p>" for line in escaped.splitlines())
     return f"<!doctype html><html><body>{paragraphs}</body></html>"
+
+
+def _parse_sender(mail_from: str) -> tuple[str, str]:
+    m = re.match(r"^\s*(.*?)\s*<([^>]+)>\s*$", mail_from)
+    if m:
+        return (m.group(1).strip('" ') or "ScoutIndia", m.group(2).strip())
+    return ("ScoutIndia", mail_from.strip())
 
 
 class MailProvider(Protocol):
@@ -163,6 +200,44 @@ class ResendDriver:
         return str(data.get("id") or f"resend-{uuid.uuid4().hex[:12]}")
 
 
+class BrevoDriver:
+    name = "brevo"
+
+    def send(
+        self,
+        to_email: str,
+        subject: str,
+        text_body: str,
+        html_body: str,
+        reply_to: Optional[str] = None,
+    ) -> str:
+        sender_name, sender_email = _parse_sender(settings.MAIL_FROM)
+        payload: dict[str, Any] = {
+            "sender": {"name": sender_name, "email": sender_email},
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "textContent": text_body,
+            "htmlContent": html_body,
+        }
+        if reply_to:
+            payload["replyTo"] = {"email": reply_to}
+
+        resp = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": settings.BREVO_API_KEY,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json=payload,
+            timeout=10.0,
+        )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Brevo API error ({resp.status_code}): {resp.text}")
+        data = resp.json()
+        return str(data.get("messageId") or f"brevo-{uuid.uuid4().hex[:12]}")
+
+
 class SimulatedDriver:
     name = "simulated"
 
@@ -179,6 +254,8 @@ class SimulatedDriver:
 
 def get_mail_provider() -> MailProvider:
     driver = settings.MAIL_DRIVER
+    if driver == "brevo" and settings.BREVO_API_KEY:
+        return BrevoDriver()
     if driver == "resend" and settings.RESEND_API_KEY:
         return ResendDriver()
     if driver == "smtp" and settings.SMTP_HOST:
@@ -199,10 +276,12 @@ def send_test_email(
     if len(body) > MAX_BODY_CHARS:
         raise MailValidationError(f"Email body exceeds {MAX_BODY_CHARS} characters.")
 
-    verified_target = validate_test_recipient(to_email, profile_email, confirmed_emails)
+    verified_target = validate_test_recipient(to_email, confirmed_emails)
     full_body = body.rstrip()
     if candidate_details:
-        full_body = f"{full_body}\n\n---\nSent via ScoutIndia\n{candidate_details}"
+        full_body = f"{full_body}\n\n---\n{candidate_details}"
+    full_body = f"{full_body}\n{TEST_FOOTER}"
+
     safe_html = _build_safe_html(full_body)
     reply_to = (
         validate_email_syntax(profile_email)
@@ -226,11 +305,7 @@ def send_test_email(
         "recipient": verified_target,
         "provider_message_id": message_id,
         "test_mode_guard": "PASSED (self-only)",
-        "message": (
-            f"Delivered via {mode} to {verified_target} (ID: {message_id}). Check your inbox."
-            if mode != "simulated"
-            else f"Test-mode simulated delivery to {verified_target} (ID: {message_id}). Configure MAIL_DRIVER=smtp or resend for inbox delivery."
-        ),
+        "message": f"Sent to {verified_target}. Check your inbox (and spam). (ID: {message_id})",
     }
 
 
@@ -239,15 +314,15 @@ def send_verification_code_email(
     code: str,
     provider: Optional[MailProvider] = None,
 ) -> dict[str, Any]:
-    target = validate_email_syntax(to_email)
-    if is_reserved_or_synthetic_domain(target) or is_email_in_people_table(target):
-        raise SendGuardError(f"Cannot register reserved or contact address '{target}'.")
-
+    target = check_address_allowed_for_otp(to_email)
     active_provider = provider or get_mail_provider()
-    text_body = f"Your ScoutIndia test-address verification code is: {code}\n\nEnter this 6-digit code in Account > Outreach > My test addresses."
+    text_body = (
+        f"Your ScoutIndia 6-digit verification code is: {code}\n\n"
+        f"This code expires in 10 minutes.\n\n{TEST_FOOTER}"
+    )
     msg_id = active_provider.send(
         to_email=target,
-        subject="ScoutIndia — Confirm your test email address",
+        subject="ScoutIndia — Confirm your email address",
         text_body=text_body,
         html_body=_build_safe_html(text_body),
     )

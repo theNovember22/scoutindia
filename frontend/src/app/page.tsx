@@ -165,6 +165,17 @@ export default function LandingPage() {
           </div>
         </motion.div>
 
+        {/* How test mode works */}
+        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] px-5 py-4 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+          <div className="text-xs leading-relaxed">
+            <p className="font-semibold text-[var(--text)]">How test mode works</p>
+            <p className="text-[var(--text-muted)] mt-0.5">
+              Draft a cold email to any founder, then send it to your own inbox to see how it reads. We never email real founders.
+            </p>
+          </div>
+        </div>
+
         <div className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-6 sm:p-8 shadow-sm space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
             <div>

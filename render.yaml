@@ -19,9 +19,13 @@ services:
       - key: TEST_RECIPIENT_EMAIL
         sync: false
       - key: MAIL_DRIVER
-        value: "resend"
+        value: "brevo"
+      - key: BREVO_API_KEY
+        sync: false
       - key: RESEND_API_KEY
         sync: false
+      - key: GLOBAL_DAILY_SEND_CAP
+        value: "250"
       - key: MAIL_FROM
         value: "ScoutIndia <onboarding@resend.dev>"
       - key: MAX_UPLOAD_MB

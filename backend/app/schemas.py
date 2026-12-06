@@ -151,11 +151,25 @@ class EmailSendRequest(BaseModel):
 
 class EmailSendResponse(BaseModel):
     delivered: bool
-    mode: Literal["smtp", "resend", "simulated"]
+    mode: Literal["brevo", "smtp", "resend", "simulated"]
     recipient: str
     provider_message_id: Optional[str] = None
     test_mode_guard: str
     message: str
+
+
+class VerifyStartRequest(BaseModel):
+    profile_id: str
+    email: str = Field(..., min_length=3, max_length=160)
+    website_url: str = Field(default="", max_length=200)  # honeypot: must stay empty
+    pow_ts: str = Field(..., min_length=1, max_length=32)
+    pow_nonce: str = Field(..., min_length=1, max_length=32)
+
+
+class VerifyConfirmRequest(BaseModel):
+    profile_id: str
+    email: str = Field(..., min_length=3, max_length=160)
+    code: str = Field(..., min_length=6, max_length=6)
 
 
 class TestAddressCreate(BaseModel):

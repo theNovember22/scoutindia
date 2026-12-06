@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Compass, Download, LogOut, MailCheck, Play, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { solvePow } from "@/lib/pow";
 import type { TestAddress } from "@/lib/types";
 import { startIntroduction, startWalkthrough } from "@/lib/tours";
 import { AppShell } from "@/components/AppShell";
@@ -290,10 +291,10 @@ export default function AccountPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-xs font-semibold flex items-center gap-1.5">
-                      <MailCheck className="w-3.5 h-3.5 text-[var(--accent)]" /> My test addresses
+                      <MailCheck className="w-3.5 h-3.5 text-[var(--accent)]" /> My verified emails
                     </h3>
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Add extra owned addresses and confirm via 6-digit code.
+                      Add another owned address and confirm via 6-digit OTP.
                     </p>
                   </div>
                 </div>
@@ -310,7 +311,14 @@ export default function AccountPage() {
                     onClick={async () => {
                       if (!profile || !newTestEmail.trim()) return;
                       try {
-                        const added = await api.addTestAddress(profile.id, newTestEmail.trim());
+                        const { pow_ts, pow_nonce } = await solvePow(newTestEmail.trim());
+                        const added = await api.verifyEmailStart({
+                          profile_id: profile.id,
+                          email: newTestEmail.trim(),
+                          website_url: "",
+                          pow_ts,
+                          pow_nonce,
+                        });
                         setTestAddresses((prev) => [added, ...prev.filter((x) => x.email !== added.email)]);
                         setConfirmTarget(added.email);
                         setNewTestEmail("");
@@ -343,7 +351,11 @@ export default function AccountPage() {
                       onClick={async () => {
                         if (!profile || !confirmTarget) return;
                         try {
-                          const confirmed = await api.confirmTestAddress(profile.id, confirmTarget, confirmCode);
+                          const confirmed = await api.verifyEmailConfirm({
+                            profile_id: profile.id,
+                            email: confirmTarget,
+                            code: confirmCode,
+                          });
                           setTestAddresses((prev) => prev.map((x) => (x.id === confirmed.id ? confirmed : x)));
                           setConfirmTarget(null);
                           setConfirmCode("");

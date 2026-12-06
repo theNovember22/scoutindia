@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileUp } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileUp, MailCheck } from "lucide-react";
 import { api } from "@/lib/api";
+import { solvePow } from "@/lib/pow";
 import { AppShell } from "@/components/AppShell";
 import { ChipEditor } from "@/components/ChipEditor";
 import { EducationSection, hasEducationErrors } from "@/components/EducationSection";
@@ -12,8 +13,59 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { profile, setProfile, refreshMatches, notify } = useWorkspace();
+  const { profile, setProfile, verifiedEmails, refreshVerifiedEmails, refreshMatches, notify } = useWorkspace();
   const [saving, setSaving] = useState(false);
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
+
+  const isEmailVerified = Boolean(
+    profile?.email &&
+      verifiedEmails.some(
+        (v) => v.confirmed && v.email.toLowerCase() === profile.email!.trim().toLowerCase()
+      )
+  );
+
+  const handleStartOtp = async () => {
+    if (!profile?.email?.trim()) return;
+    setVerifying(true);
+    try {
+      const { pow_ts, pow_nonce } = await solvePow(profile.email);
+      await api.verifyEmailStart({
+        profile_id: profile.id,
+        email: profile.email.trim(),
+        website_url: "",
+        pow_ts,
+        pow_nonce,
+      });
+      setOtpSentTo(profile.email.trim().toLowerCase());
+      notify(`6-digit code sent to ${profile.email.trim()}`);
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Failed to send verification code");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleConfirmOtp = async () => {
+    if (!profile?.email?.trim() || !otpCode.trim()) return;
+    setVerifying(true);
+    try {
+      await api.verifyEmailConfirm({
+        profile_id: profile.id,
+        email: profile.email.trim(),
+        code: otpCode.trim(),
+      });
+      await refreshVerifiedEmails(profile);
+      setOtpSentTo(null);
+      setOtpCode("");
+      notify("Email verified! You can now send test emails to yourself.");
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Invalid code");
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!profile) return;
@@ -118,14 +170,55 @@ export default function ProfilePage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Test Mode Email
+                Your Email
               </label>
-              <input
-                type="email"
-                value={profile.email || ""}
-                onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-sm outline-none"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={profile.email || ""}
+                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  placeholder="you@gmail.com"
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-sm outline-none"
+                />
+                {isEmailVerified ? (
+                  <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/15 text-emerald-600 shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStartOtp}
+                    disabled={verifying || !profile.email?.trim()}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] disabled:opacity-50 shrink-0 cursor-pointer"
+                  >
+                    <MailCheck className="w-3.5 h-3.5" />
+                    {verifying ? "Sending..." : "Verify email"}
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                We&apos;ll send a 6-digit code to confirm it&apos;s yours. Test emails go only to this address.
+              </p>
+              {otpSentTo && (
+                <div className="mt-2 flex items-center gap-2 p-2.5 rounded-xl bg-[var(--surface-muted)]/60">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    className="w-36 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-xs font-mono-code outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleConfirmOtp}
+                    disabled={verifying || otpCode.length < 6}
+                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                  >
+                    Confirm
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

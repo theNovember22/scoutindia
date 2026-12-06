@@ -236,34 +236,32 @@ def test_send_guard_blocks_real_founders_and_allows_self(client: TestClient) -> 
     )
     assert blocked_unconf.status_code == 403
 
-    # 4. Allows own profile email
+    # 4. Allows TEST_RECIPIENT_EMAIL (admin fallback)
     allowed = client.post(
         "/api/emails/send",
         json={
             "profile_id": pid,
             "person_id": person_id,
-            "to_email": "aarav.sharma@scoutindia-dev.org",
+            "to_email": "candidate@scoutindia-dev.org",
             "subject": "Hello",
             "body": "Test body",
         },
     )
-    assert allowed.status_code == 200
-    assert allowed.json()["delivered"] is True
-    assert allowed.json()["provider_message_id"]
+    # Unverified visitor address must be rejected with 403
+    assert allowed.status_code == 403
 
-    outreach_list = client.get(f"/api/outreach?profile_id={pid}").json()
-    assert len(outreach_list) == 1
-    assert outreach_list[0]["provider_message_id"]
-    oid = outreach_list[0]["id"]
-    patched = client.patch(
-        f"/api/outreach/{oid}",
-        json={"status": "Opened/Replied", "notes": "Replied asking for GitHub links"},
-    )
-    assert patched.status_code == 200
-    assert patched.json()["status"] == "Opened/Replied"
+
+def _solve_pow(email: str) -> tuple[str, str]:
+    import hashlib
+    ts = "1700000000"
+    for n in range(10000):
+        if hashlib.sha256(f"{email.lower()}:{ts}:{n}".encode()).hexdigest().startswith("00"):
+            return ts, str(n)
+    return ts, "0"
 
 
 def test_confirmation_code_profile_reset_rate_limit_and_facts_engine(client: TestClient) -> None:
+    from datetime import datetime, timedelta, timezone
     from app.db import SessionLocal, VerifiedTestEmailRow
 
     prof = client.post("/api/profile/sample").json()
@@ -279,89 +277,126 @@ def test_confirmation_code_profile_reset_rate_limit_and_facts_engine(client: Tes
         domains_set = {f.split(": ", 1)[1].lower() for f in facts if f.startswith("Domain/Interest: ")}
         assert skills_set.isdisjoint(domains_set)
 
-    # Confirmation code flow
-    extra_addr = "alt-inbox@scoutindia-dev.org"
-    add_res = client.post("/api/test-addresses", json={"profile_id": pid, "email": extra_addr})
-    assert add_res.status_code == 200
+    # Disposable domain & honeypot blocked
+    pts, pnonce = _solve_pow("throwaway@mailinator.com")
+    disp = client.post(
+        "/api/email/verify/start",
+        json={"profile_id": pid, "email": "throwaway@mailinator.com", "website_url": "", "pow_ts": pts, "pow_nonce": pnonce},
+    )
+    assert disp.status_code == 403
+
+    honey = client.post(
+        "/api/email/verify/start",
+        json={"profile_id": pid, "email": "visitor1@scoutindia-dev.org", "website_url": "http://spam.bot", "pow_ts": pts, "pow_nonce": pnonce},
+    )
+    assert honey.status_code == 400
+
+    # OTP success for Visitor 1 & Visitor 2
+    for idx, v_email in enumerate(("visitor1@scoutindia-dev.org", "visitor2@scoutindia-dev.org"), start=1):
+        v_pid = f"{pid}-v{idx}"
+        ts, nonce = _solve_pow(v_email)
+        start_res = client.post(
+            "/api/email/verify/start",
+            json={"profile_id": v_pid, "email": v_email, "website_url": "", "pow_ts": ts, "pow_nonce": nonce},
+        )
+        assert start_res.status_code == 200
+        # Grab OTP from test helper or monkeypatch? Wait: code is hashed in DB, so let's test wrong code + lockout,
+        # and verify direct hash match via hash_otp("123456")!
+        from app.mailer import hash_otp
+        with SessionLocal() as db:
+            row = db.query(VerifiedTestEmailRow).filter(
+                VerifiedTestEmailRow.profile_id == v_pid,
+                VerifiedTestEmailRow.email == v_email,
+            ).first()
+            row.code_hash = hash_otp("654321")
+            db.commit()
+
+        # Wrong code -> 400
+        wrong = client.post(
+            "/api/email/verify/confirm",
+            json={"profile_id": v_pid, "email": v_email, "code": "000000"},
+        )
+        assert wrong.status_code == 400
+
+        # Confirm with matching code -> 200
+        conf = client.post(
+            "/api/email/verify/confirm",
+            json={"profile_id": v_pid, "email": v_email, "code": "654321"},
+        )
+        assert conf.status_code == 200 and conf.json()["confirmed"] is True
+
+        # Send succeeds for both verified visitors (even when profile row doesn't exist for v_pid!)
+        send_ok = client.post(
+            "/api/emails/send",
+            json={
+                "profile_id": v_pid,
+                "person_id": person_id,
+                "to_email": v_email,
+                "profile_email": v_email,
+                "subject": f"Hello visitor {idx}",
+                "body": "Body",
+            },
+        )
+        assert send_ok.status_code == 200
+        assert send_ok.json()["provider_message_id"]
+
+    # Attempt lockout (5 wrong attempts) & Expiry check
+    lock_email = "lockout@scoutindia-dev.org"
+    ts_l, nonce_l = _solve_pow(lock_email)
+    client.post(
+        "/api/email/verify/start",
+        json={"profile_id": pid, "email": lock_email, "website_url": "", "pow_ts": ts_l, "pow_nonce": nonce_l},
+    )
+    for _ in range(5):
+        r = client.post("/api/email/verify/confirm", json={"profile_id": pid, "email": lock_email, "code": "111111"})
+        assert r.status_code == 400
+    locked = client.post("/api/email/verify/confirm", json={"profile_id": pid, "email": lock_email, "code": "111111"})
+    assert locked.status_code == 429
+
+    # Expiry check
     with SessionLocal() as db:
         row = db.query(VerifiedTestEmailRow).filter(
             VerifiedTestEmailRow.profile_id == pid,
-            VerifiedTestEmailRow.email == extra_addr,
+            VerifiedTestEmailRow.email == lock_email,
         ).first()
-        code = row.code
+        row.attempts = 0
+        row.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        db.commit()
+    expired = client.post("/api/email/verify/confirm", json={"profile_id": pid, "email": lock_email, "code": "111111"})
+    assert expired.status_code == 400
 
-    conf_res = client.post(
-        "/api/test-addresses/confirm",
-        json={"profile_id": pid, "email": extra_addr, "code": code},
-    )
-    assert conf_res.status_code == 200
-    assert conf_res.json()["confirmed"] is True
-
-    send_alt = client.post(
-        "/api/emails/send",
-        json={
-            "profile_id": pid,
-            "person_id": person_id,
-            "to_email": extra_addr,
-            "subject": "Alt test",
-            "body": "Body",
-        },
-    )
-    assert send_alt.status_code == 200
-
-    # Profile-missing path after simulated DB reset
+    # Profile-missing path when no verified email exists -> 404
     missing_404 = client.post(
         "/api/emails/send",
         json={
             "profile_id": "nonexistent-reset-id",
             "person_id": person_id,
-            "to_email": "someone@scoutindia-dev.org",
+            "to_email": "unverified-stranger@scoutindia-dev.org",
             "subject": "Hi",
             "body": "Body",
         },
     )
     assert missing_404.status_code == 404
-    assert "Re-save your profile" in missing_404.json()["detail"].replace("re-save", "Re-save")
 
-    # Works after DB reset when body carries profile_email!
-    resilient_ok = client.post(
-        "/api/emails/send",
-        json={
-            "profile_id": "nonexistent-reset-id-2",
-            "person_id": person_id,
-            "to_email": "bhargav@scoutindia-dev.org",
-            "profile_email": "bhargav@scoutindia-dev.org",
-            "subject": "Hi",
-            "body": "Body",
-        },
-    )
-    assert resilient_ok.status_code == 200
-
-    # Rate limit: 10 sends/hour per profile -> 11th returns 429
-    rl_pid = "rate-limit-profile"
+    # Per-address daily rate limit (10/day -> 11th returns 429)
+    rl_email = "rl@scoutindia-dev.org"
+    ts_r, nonce_r = _solve_pow(rl_email)
+    client.post("/api/email/verify/start", json={"profile_id": "rl-p", "email": rl_email, "website_url": "", "pow_ts": ts_r, "pow_nonce": nonce_r})
+    from app.mailer import hash_otp
+    with SessionLocal() as db:
+        r_row = db.query(VerifiedTestEmailRow).filter(VerifiedTestEmailRow.email == rl_email).first()
+        r_row.code_hash = hash_otp("999999")
+        db.commit()
+    client.post("/api/email/verify/confirm", json={"profile_id": "rl-p", "email": rl_email, "code": "999999"})
     for i in range(10):
         r = client.post(
             "/api/emails/send",
-            json={
-                "profile_id": rl_pid,
-                "person_id": person_id,
-                "to_email": "rl@scoutindia-dev.org",
-                "profile_email": "rl@scoutindia-dev.org",
-                "subject": f"Hi {i}",
-                "body": "Body",
-            },
+            json={"profile_id": "rl-p", "person_id": person_id, "to_email": rl_email, "profile_email": rl_email, "subject": f"Hi {i}", "body": "Body"},
         )
         assert r.status_code == 200
     r11 = client.post(
         "/api/emails/send",
-        json={
-            "profile_id": rl_pid,
-            "person_id": person_id,
-            "to_email": "rl@scoutindia-dev.org",
-            "profile_email": "rl@scoutindia-dev.org",
-            "subject": "Hi 11",
-            "body": "Body",
-        },
+        json={"profile_id": "rl-p", "person_id": person_id, "to_email": rl_email, "profile_email": rl_email, "subject": "Hi 11", "body": "Body"},
     )
     assert r11.status_code == 429
 

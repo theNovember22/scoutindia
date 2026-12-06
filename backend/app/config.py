@@ -42,17 +42,23 @@ class Settings:
     # Hard safeguard: test emails can ONLY be sent to this address (or the user's own email)
     TEST_RECIPIENT_EMAIL: str = os.getenv("TEST_RECIPIENT_EMAIL", "").strip().lower()
 
-    # Mail delivery driver: "smtp" (local dev / Mailpit), "resend" (production HTTPS), or "simulated"
+    # Mail delivery driver: "brevo" (HTTPS), "resend" (HTTPS), "smtp" (local dev), or "simulated"
     MAIL_DRIVER: str = os.getenv(
         "MAIL_DRIVER",
-        "resend"
-        if os.getenv("RESEND_API_KEY")
-        else ("smtp" if os.getenv("SMTP_HOST") else "simulated"),
+        "brevo"
+        if os.getenv("BREVO_API_KEY")
+        else (
+            "resend"
+            if os.getenv("RESEND_API_KEY")
+            else ("smtp" if os.getenv("SMTP_HOST") else "simulated")
+        ),
     ).strip().lower()
+    BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "").strip()
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
     MAIL_FROM: str = os.getenv(
         "MAIL_FROM", os.getenv("SMTP_FROM", "ScoutIndia <onboarding@resend.dev>")
     ).strip()
+    GLOBAL_DAILY_SEND_CAP: int = int(os.getenv("GLOBAL_DAILY_SEND_CAP", "250"))
 
     SMTP_HOST: str = os.getenv("SMTP_HOST", "").strip()
     SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))

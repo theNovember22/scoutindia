@@ -39,8 +39,10 @@ from .drafter import draft_grounded_email
 from .mailer import (
     MailValidationError,
     SendGuardError,
+    hash_otp,
     send_test_email,
     send_verification_code_email,
+    verify_pow,
 )
 from .matcher import rank_matches
 from .schemas import (
@@ -69,6 +71,8 @@ from .schemas import (
     TestAddressOut,
     UserSettingsIn,
     UserSettingsOut,
+    VerifyConfirmRequest,
+    VerifyStartRequest,
     WeeklyPoint,
 )
 
@@ -357,21 +361,64 @@ def draft_email(
     return EmailDraftResponse(**draft)
 
 
-_SEND_TIMESTAMPS: dict[str, list[float]] = defaultdict(list)
-MAX_SENDS_PER_HOUR = 10
+_SEND_BY_EMAIL_DAY: dict[str, list[float]] = defaultdict(list)
+_GLOBAL_SENDS_DAY: list[float] = []
+_OTP_BY_EMAIL_HR: dict[str, list[float]] = defaultdict(list)
+_OTP_BY_IP_HR: dict[str, list[float]] = defaultdict(list)
+
+MAX_SENDS_PER_EMAIL_PER_DAY = 10
+MAX_OTP_PER_EMAIL_PER_HOUR = 3
+MAX_OTP_PER_IP_PER_HOUR = 10
+MAX_OTP_ATTEMPTS = 5
+OTP_TTL_SECONDS = 600
 
 
-def _enforce_send_rate_limit(profile_id: str) -> None:
+def _enforce_send_limits(recipient_email: str) -> None:
     now = time.time()
-    cutoff = now - 3600.0
-    recent = [ts for ts in _SEND_TIMESTAMPS[profile_id] if ts >= cutoff]
-    if len(recent) >= MAX_SENDS_PER_HOUR:
+    day_cutoff = now - 86400.0
+
+    # Global daily cap
+    global _GLOBAL_SENDS_DAY
+    _GLOBAL_SENDS_DAY = [ts for ts in _GLOBAL_SENDS_DAY if ts >= day_cutoff]
+    if len(_GLOBAL_SENDS_DAY) >= settings.GLOBAL_DAILY_SEND_CAP:
         raise HTTPException(
             status_code=429,
-            detail=f"Rate limit exceeded: max {MAX_SENDS_PER_HOUR} test sends per hour per profile.",
+            detail="Daily limit reached, try tomorrow.",
         )
-    recent.append(now)
-    _SEND_TIMESTAMPS[profile_id] = recent
+
+    # Per-verified-address daily cap (10/day)
+    key = recipient_email.strip().lower()
+    recent_email = [ts for ts in _SEND_BY_EMAIL_DAY[key] if ts >= day_cutoff]
+    if len(recent_email) >= MAX_SENDS_PER_EMAIL_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Daily limit reached ({MAX_SENDS_PER_EMAIL_PER_DAY} sends/day per address), try tomorrow.",
+        )
+    recent_email.append(now)
+    _SEND_BY_EMAIL_DAY[key] = recent_email
+    _GLOBAL_SENDS_DAY.append(now)
+
+
+def _enforce_otp_rate_limits(email: str, client_ip: str) -> None:
+    now = time.time()
+    hr_cutoff = now - 3600.0
+    e_key = email.strip().lower()
+    e_recent = [ts for ts in _OTP_BY_EMAIL_HR[e_key] if ts >= hr_cutoff]
+    if len(e_recent) >= MAX_OTP_PER_EMAIL_PER_HOUR:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many verification codes requested for this email. Try again in an hour.",
+        )
+    ip_recent = [ts for ts in _OTP_BY_IP_HR[client_ip] if ts >= hr_cutoff]
+    if len(ip_recent) >= MAX_OTP_PER_IP_PER_HOUR:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many verification requests from this IP. Try again later.",
+        )
+    e_recent.append(now)
+    ip_recent.append(now)
+    _OTP_BY_EMAIL_HR[e_key] = e_recent
+    _OTP_BY_IP_HR[client_ip] = ip_recent
 
 
 @app.post("/api/emails/send", response_model=EmailSendResponse)
@@ -380,18 +427,20 @@ def send_email_test_only(
     payload: EmailSendRequest,
     db: Session = Depends(get_user_db),
 ) -> EmailSendResponse:
-    _enforce_send_rate_limit(payload.profile_id)
-
     person = fetch_person_by_id(payload.person_id)
     if not person:
         raise HTTPException(status_code=404, detail="Contact not found.")
 
     row = db.query(ProfileRow).filter(ProfileRow.id == payload.profile_id).first()
+    # Confirmed verified addresses for this profile OR matching target (survives profile recreation)
     confirmed_rows = (
         db.query(VerifiedTestEmailRow)
         .filter(
-            VerifiedTestEmailRow.profile_id == payload.profile_id,
             VerifiedTestEmailRow.confirmed == True,  # noqa: E712
+            (
+                (VerifiedTestEmailRow.profile_id == payload.profile_id)
+                | (VerifiedTestEmailRow.email == payload.to_email.strip().lower())
+            ),
         )
         .all()
     )
@@ -401,7 +450,7 @@ def send_email_test_only(
     if not row and not profile_email and not confirmed_emails:
         raise HTTPException(
             status_code=404,
-            detail="Profile not found — please re-save your profile or set your email first.",
+            detail="Profile not found — please re-save your profile and verify your email.",
         )
 
     candidate_name = (row.name if row else None) or payload.sender_name or "Candidate"
@@ -410,9 +459,20 @@ def send_email_test_only(
         candidate_details += f" ({profile_email})"
     candidate_details += f"\nIntended Contact: {person['name']} — {person['role']}, {person['company']['name']}"
 
+    # Enforce allowlist & blocklist BEFORE consuming rate limit
+    try:
+        from .mailer import validate_test_recipient
+        verified_target = validate_test_recipient(payload.to_email, confirmed_emails=confirmed_emails)
+    except MailValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except SendGuardError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    _enforce_send_limits(verified_target)
+
     try:
         res = send_test_email(
-            to_email=payload.to_email,
+            to_email=verified_target,
             profile_email=profile_email,
             subject=payload.subject,
             body=payload.body,
@@ -487,13 +547,15 @@ def list_test_addresses(
     ]
 
 
-@app.post("/api/test-addresses", response_model=TestAddressOut)
-def add_test_address(
-    payload: TestAddressCreate,
-    db: Session = Depends(get_user_db),
+def _start_otp_flow(
+    profile_id: str,
+    email: str,
+    client_ip: str,
+    db: Session,
 ) -> TestAddressOut:
+    clean_email = email.strip().lower()
+    _enforce_otp_rate_limits(clean_email, client_ip)
     code = f"{random.randint(100000, 999999)}"
-    clean_email = payload.email.strip().lower()
     try:
         send_verification_code_email(clean_email, code)
     except MailValidationError as exc:
@@ -503,17 +565,23 @@ def add_test_address(
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Failed to send verification code: {exc}") from exc
 
+    ts = now_iso()
+    exp = (datetime.now(timezone.utc) + timedelta(seconds=OTP_TTL_SECONDS)).isoformat()
+    c_hash = hash_otp(code)
+
     existing = (
         db.query(VerifiedTestEmailRow)
         .filter(
-            VerifiedTestEmailRow.profile_id == payload.profile_id,
+            VerifiedTestEmailRow.profile_id == profile_id,
             VerifiedTestEmailRow.email == clean_email,
         )
         .first()
     )
-    ts = now_iso()
     if existing:
-        existing.code = code
+        existing.code = ""
+        existing.code_hash = c_hash
+        existing.expires_at = exp
+        existing.attempts = 0
         existing.confirmed = False
         existing.confirmed_at = None
         db.commit()
@@ -522,9 +590,12 @@ def add_test_address(
     else:
         row = VerifiedTestEmailRow(
             id=str(uuid.uuid4())[:12],
-            profile_id=payload.profile_id,
+            profile_id=profile_id,
             email=clean_email,
-            code=code,
+            code="",
+            code_hash=c_hash,
+            expires_at=exp,
+            attempts=0,
             confirmed=False,
             created_at=ts,
             confirmed_at=None,
@@ -543,24 +614,39 @@ def add_test_address(
     )
 
 
-@app.post("/api/test-addresses/confirm", response_model=TestAddressOut)
-def confirm_test_address(
-    payload: TestAddressConfirm,
-    db: Session = Depends(get_user_db),
-) -> TestAddressOut:
-    clean_email = payload.email.strip().lower()
+def _confirm_otp_flow(profile_id: str, email: str, code: str, db: Session) -> TestAddressOut:
+    clean_email = email.strip().lower()
     row = (
         db.query(VerifiedTestEmailRow)
         .filter(
-            VerifiedTestEmailRow.profile_id == payload.profile_id,
+            VerifiedTestEmailRow.profile_id == profile_id,
             VerifiedTestEmailRow.email == clean_email,
         )
         .first()
     )
     if not row:
-        raise HTTPException(status_code=404, detail="Test address not found.")
-    if row.code != payload.code.strip():
-        raise HTTPException(status_code=400, detail="Invalid 6-digit verification code.")
+        raise HTTPException(status_code=404, detail="Verification request not found. Request a new code.")
+
+    if row.attempts >= MAX_OTP_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many wrong attempts. Request a new verification code.")
+
+    if row.expires_at:
+        try:
+            exp_dt = datetime.fromisoformat(row.expires_at)
+            if datetime.now(timezone.utc) > exp_dt:
+                raise HTTPException(status_code=400, detail="Verification code expired. Request a new code.")
+        except ValueError:
+            pass
+
+    if row.code_hash != hash_otp(code):
+        row.attempts = int(row.attempts or 0) + 1
+        db.commit()
+        remaining = max(0, MAX_OTP_ATTEMPTS - row.attempts)
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid 6-digit verification code. {remaining} attempt(s) remaining.",
+        )
+
     row.confirmed = True
     row.confirmed_at = now_iso()
     db.commit()
@@ -573,6 +659,46 @@ def confirm_test_address(
         created_at=row.created_at,
         confirmed_at=row.confirmed_at,
     )
+
+
+@app.post("/api/email/verify/start", response_model=TestAddressOut)
+def verify_email_start(
+    request: Request,
+    payload: VerifyStartRequest,
+    db: Session = Depends(get_user_db),
+) -> TestAddressOut:
+    if payload.website_url.strip():
+        raise HTTPException(status_code=400, detail="Bot check failed.")
+    if not verify_pow(payload.email, payload.pow_ts, payload.pow_nonce):
+        raise HTTPException(status_code=400, detail="Invalid proof-of-work challenge.")
+    client_ip = get_remote_address(request)
+    return _start_otp_flow(payload.profile_id, payload.email, client_ip, db)
+
+
+@app.post("/api/email/verify/confirm", response_model=TestAddressOut)
+def verify_email_confirm(
+    payload: VerifyConfirmRequest,
+    db: Session = Depends(get_user_db),
+) -> TestAddressOut:
+    return _confirm_otp_flow(payload.profile_id, payload.email, payload.code, db)
+
+
+@app.post("/api/test-addresses", response_model=TestAddressOut)
+def add_test_address(
+    request: Request,
+    payload: TestAddressCreate,
+    db: Session = Depends(get_user_db),
+) -> TestAddressOut:
+    client_ip = get_remote_address(request)
+    return _start_otp_flow(payload.profile_id, payload.email, client_ip, db)
+
+
+@app.post("/api/test-addresses/confirm", response_model=TestAddressOut)
+def confirm_test_address(
+    payload: TestAddressConfirm,
+    db: Session = Depends(get_user_db),
+) -> TestAddressOut:
+    return _confirm_otp_flow(payload.profile_id, payload.email, payload.code, db)
 
 
 @app.delete("/api/test-addresses/{address_id}")

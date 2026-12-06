@@ -99,7 +99,7 @@ export interface EmailDraft {
 
 export interface EmailSendResult {
   delivered: boolean;
-  mode: "smtp" | "resend" | "simulated";
+  mode: "brevo" | "smtp" | "resend" | "simulated";
   recipient: string;
   provider_message_id?: string | null;
   test_mode_guard: string;
