@@ -93,6 +93,7 @@ export default function HomePage() {
   const [manualSkills, setManualSkills] = useState<string[]>([]);
   const [manualInterests, setManualInterests] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -173,6 +174,7 @@ export default function HomePage() {
   };
 
   const handleFileUpload = async (file: File) => {
+    setUploadError(null);
     if (clerkEnabled && !authState.isSignedIn) {
       notify("Please sign in or register your email first to upload your CV.");
       authState.openSignIn();
@@ -186,7 +188,9 @@ export default function HomePage() {
       setTab("profile");
       notify("CV parsed! Review & edit your extracted facts.");
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Upload failed");
+      const msg = e instanceof Error ? e.message : "Upload failed";
+      setUploadError(msg);
+      notify(msg);
     } finally {
       setSubmitting(false);
     }
@@ -229,15 +233,29 @@ export default function HomePage() {
     if (!profile) return;
     setSubmitting(true);
     try {
-      const updated = await api.updateProfile(profile.id, {
-        name: profile.name,
-        email: profile.email,
-        headline: profile.headline,
-        education: profile.education,
-        past_companies: profile.past_companies,
-        skills: profile.skills,
-        interests: profile.interests,
-      });
+      let updated: Profile;
+      try {
+        updated = await api.updateProfile(profile.id, {
+          name: profile.name,
+          email: profile.email,
+          headline: profile.headline,
+          education: profile.education,
+          past_companies: profile.past_companies,
+          skills: profile.skills,
+          interests: profile.interests,
+        });
+      } catch {
+        // Recover seamlessly if serverless /tmp state rotated between requests
+        updated = await api.createManualProfile({
+          name: profile.name,
+          email: profile.email || undefined,
+          headline: profile.headline || undefined,
+          education: profile.education,
+          past_companies: profile.past_companies,
+          skills: profile.skills,
+          interests: profile.interests,
+        });
+      }
       setProfile(updated);
       setReviewingProfile(false);
       setTab("discover");
@@ -444,37 +462,49 @@ export default function HomePage() {
               </div>
 
               {onboardingMode === "upload" ? (
-                <label
-                  onClick={(e) => {
-                    if (clerkEnabled && !authState.isSignedIn) {
-                      e.preventDefault();
-                      notify("Please sign in or register your email first to upload your CV.");
-                      authState.openSignIn();
-                    }
-                  }}
-                  className="flex flex-col items-center justify-center gap-3 p-10 rounded-2xl border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)] bg-[var(--bg)]/60 transition cursor-pointer text-center"
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
-                    <FileUp className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">
-                      Click to upload your CV (PDF, DOCX, or TXT)
-                    </p>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                      Parsed locally with pdfplumber + skills taxonomy · Max 5 MB
-                    </p>
-                  </div>
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.txt"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleFileUpload(f);
+                <div className="space-y-3">
+                  <label
+                    onClick={(e) => {
+                      if (clerkEnabled && !authState.isSignedIn) {
+                        e.preventDefault();
+                        notify("Please sign in or register your email first to upload your CV.");
+                        authState.openSignIn();
+                      }
                     }}
-                  />
-                </label>
+                    className={`flex flex-col items-center justify-center gap-3 p-10 rounded-2xl border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)] bg-[var(--bg)]/60 transition cursor-pointer text-center ${
+                      submitting ? "opacity-70 pointer-events-none" : ""
+                    }`}
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+                      <FileUp className={`w-6 h-6 ${submitting ? "animate-bounce" : ""}`} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {submitting
+                          ? "Parsing your CV and extracting background..."
+                          : "Click to upload your CV (PDF, DOCX, or TXT)"}
+                      </p>
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
+                        Parsed locally with pdfplumber + skills taxonomy · Max 5 MB
+                      </p>
+                    </div>
+                    <input
+                      type="file"
+                      accept=".pdf,.docx,.txt"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) handleFileUpload(f);
+                      }}
+                    />
+                  </label>
+                  {uploadError && (
+                    <p className="text-xs text-red-500 bg-red-500/10 border border-red-500/20 px-3.5 py-2.5 rounded-xl">
+                      {uploadError}
+                    </p>
+                  )}
+                </div>
               ) : (
                 <form onSubmit={handleManualSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
