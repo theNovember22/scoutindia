@@ -48,13 +48,56 @@ def _tokenize(text: str) -> list[str]:
     return [t.strip(".,;:()[]{}\"'").lower() for t in text.split() if len(t) > 1]
 
 
+CANONICAL_TERMS: dict[str, str] = {
+    "python": "Python",
+    "javascript": "JavaScript",
+    "typescript": "TypeScript",
+    "react": "React",
+    "next.js": "Next.js",
+    "node.js": "Node.js",
+    "fastapi": "FastAPI",
+    "pytorch": "PyTorch",
+    "tensorflow": "TensorFlow",
+    "postgresql": "PostgreSQL",
+    "mongodb": "MongoDB",
+    "graphql": "GraphQL",
+    "docker": "Docker",
+    "kubernetes": "Kubernetes",
+    "llms": "LLMs",
+    "nlp": "NLP",
+    "ml": "Machine Learning",
+    "ai": "AI",
+    "saas": "SaaS",
+    "b2b": "B2B",
+    "fintech": "Fintech",
+    "devtools": "DevTools",
+    "open source": "Open Source",
+    "open-source": "Open Source",
+    "deep learning": "Deep Learning",
+    "ai agents": "AI Agents",
+    "mlops": "MLOps",
+    "upi": "UPI",
+    "api": "API",
+}
+
+
+def _normalize_term(term: str) -> str:
+    low = term.strip().lower()
+    if low in CANONICAL_TERMS:
+        return CANONICAL_TERMS[low]
+    return term.strip()
+
+
 def _fuzzy_overlap(user_items: list[str], target_items: list[str], threshold: int = 84) -> list[str]:
     matches: list[str] = []
+    seen_lower: set[str] = set()
     for u in user_items:
         for t in target_items:
             if u.lower() == t.lower() or fuzz.token_set_ratio(u.lower(), t.lower()) >= threshold:
-                if t not in matches:
-                    matches.append(t)
+                norm = _normalize_term(t)
+                if norm.lower() not in seen_lower:
+                    seen_lower.add(norm.lower())
+                    matches.append(norm)
                 break
     return matches
 
@@ -255,22 +298,33 @@ def rank_matches(
             edu_score += 4.0
             edu_facts.append(f"Education (same_degree_level): Postgraduate ({pg_entry.get('course')})")
 
-        founded = c.get("founded_year")
+        # Batch overlap only between two people's education dates (never company founding year)
+        p_edu_struct = p.get("education_structured") or {}
+        p_edu_years: list[int] = []
+        if isinstance(p_edu_struct, dict):
+            for key in ("ug", "pg"):
+                blk = p_edu_struct.get(key)
+                if isinstance(blk, dict) and blk.get("end_year"):
+                    p_edu_years.append(int(blk["end_year"]))
         for entry in (pg_entry, ug_entry):
-            if entry and founded and (entry.get("end_year") or entry.get("start_year")):
-                ref_yr = entry.get("end_year") or entry.get("start_year")
-                if ref_yr and abs(int(ref_yr) - int(founded)) <= 2:
+            if entry and entry.get("end_year") and p_edu_years:
+                u_yr = int(entry["end_year"])
+                matched_p_yr = next((py for py in p_edu_years if abs(u_yr - py) <= 2), None)
+                if matched_p_yr is not None:
                     edu_score += 4.0
-                    edu_facts.append(f"Education (overlapping_years): {ref_yr} ~ {c['name']} founded {founded}")
+                    edu_facts.append(f"Education (overlapping_years): {u_yr} ~ {matched_p_yr}")
                     break
 
         past_hits = _fuzzy_overlap(user_past, p["past_companies"] + [c["name"]], threshold=86)
         skill_hits = _fuzzy_overlap(user_skills, p["skills"] + c["tags"], threshold=82)
-        interest_hits = _fuzzy_overlap(
+        skill_lower_set = {s.lower() for s in skill_hits}
+        raw_interest_hits = _fuzzy_overlap(
             user_interests + user_skills,
             p["interests"] + [c["sector"]] + c["tags"],
             threshold=80,
         )
+        # Do not repeat a skill in Domain/Interest
+        interest_hits = [ih for ih in raw_interest_hits if ih.lower() not in skill_lower_set]
 
         bm25_norm = float(bm25_scores[idx]) / max_bm25
         vec_sim = vector_sims.get(p["id"], 0.0)

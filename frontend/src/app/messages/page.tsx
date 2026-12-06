@@ -84,6 +84,7 @@ function MessagesInner() {
         to_email: toEmail,
         subject,
         body,
+        profile_email: profile.email,
       });
       await refreshOutreach(profile);
       notify(res.message);

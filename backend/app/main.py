@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import json
 import logging
+import random
+import time
 import uuid
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -22,6 +25,7 @@ from .db import (
     OutreachRow,
     ProfileRow,
     UserSettingsRow,
+    VerifiedTestEmailRow,
     fetch_all_people_with_companies,
     fetch_person_by_id,
     get_seed_counts,
@@ -32,7 +36,12 @@ from .db import (
     now_iso,
 )
 from .drafter import draft_grounded_email
-from .mailer import SendGuardError, send_test_email
+from .mailer import (
+    MailValidationError,
+    SendGuardError,
+    send_test_email,
+    send_verification_code_email,
+)
 from .matcher import rank_matches
 from .schemas import (
     BatchGenerateRequest,
@@ -55,6 +64,9 @@ from .schemas import (
     ProfileCreate,
     ProfileOut,
     ProfileUpdate,
+    TestAddressConfirm,
+    TestAddressCreate,
+    TestAddressOut,
     UserSettingsIn,
     UserSettingsOut,
     WeeklyPoint,
@@ -115,6 +127,7 @@ def _outreach_row_to_dict(row: OutreachRow) -> dict:
         "body": row.body,
         "notes": row.notes,
         "followup_date": row.followup_date,
+        "provider_message_id": row.provider_message_id,
         "created_at": row.created_at,
         "updated_at": row.updated_at,
     }
@@ -343,33 +356,69 @@ def draft_email(
     return EmailDraftResponse(**draft)
 
 
+_SEND_TIMESTAMPS: dict[str, list[float]] = defaultdict(list)
+MAX_SENDS_PER_HOUR = 10
+
+
+def _enforce_send_rate_limit(profile_id: str) -> None:
+    now = time.time()
+    cutoff = now - 3600.0
+    recent = [ts for ts in _SEND_TIMESTAMPS[profile_id] if ts >= cutoff]
+    if len(recent) >= MAX_SENDS_PER_HOUR:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit exceeded: max {MAX_SENDS_PER_HOUR} test sends per hour per profile.",
+        )
+    recent.append(now)
+    _SEND_TIMESTAMPS[profile_id] = recent
+
+
 @app.post("/api/emails/send", response_model=EmailSendResponse)
-@limiter.limit("15/minute")
 def send_email_test_only(
     request: Request,
     payload: EmailSendRequest,
     db: Session = Depends(get_user_db),
 ) -> EmailSendResponse:
-    row = db.query(ProfileRow).filter(ProfileRow.id == payload.profile_id).first()
-    if not row:
-        raise HTTPException(status_code=404, detail="Profile not found.")
+    _enforce_send_rate_limit(payload.profile_id)
+
     person = fetch_person_by_id(payload.person_id)
     if not person:
-        raise HTTPException(status_code=404, detail="Person not found.")
+        raise HTTPException(status_code=404, detail="Contact not found.")
+
+    row = db.query(ProfileRow).filter(ProfileRow.id == payload.profile_id).first()
+    confirmed_rows = (
+        db.query(VerifiedTestEmailRow)
+        .filter(
+            VerifiedTestEmailRow.profile_id == payload.profile_id,
+            VerifiedTestEmailRow.confirmed == True,  # noqa: E712
+        )
+        .all()
+    )
+    confirmed_emails = [r.email for r in confirmed_rows]
+
+    profile_email = (row.email if row else None) or payload.profile_email
+    if not row and not profile_email and not confirmed_emails:
+        raise HTTPException(
+            status_code=404,
+            detail="Profile not found — please re-save your profile or set your email first.",
+        )
 
     try:
         res = send_test_email(
             to_email=payload.to_email,
-            profile_email=row.email,
+            profile_email=profile_email,
             subject=payload.subject,
             body=payload.body,
+            confirmed_emails=confirmed_emails,
         )
+    except MailValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except SendGuardError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"SMTP delivery failed: {exc}") from exc
+        raise HTTPException(status_code=502, detail=f"Mail delivery failed: {exc}") from exc
 
-    # Automatically record or update outreach item to "Sent"
+    # Automatically record or update outreach item to "Sent" with provider_message_id
     existing = (
         db.query(OutreachRow)
         .filter(OutreachRow.profile_id == payload.profile_id, OutreachRow.person_id == payload.person_id)
@@ -380,6 +429,7 @@ def send_email_test_only(
         existing.status = "Sent"
         existing.subject = payload.subject
         existing.body = payload.body
+        existing.provider_message_id = str(res.get("provider_message_id") or "")
         existing.updated_at = ts
     else:
         db.add(
@@ -394,13 +444,136 @@ def send_email_test_only(
                 status="Sent",
                 subject=payload.subject,
                 body=payload.body,
-                notes="Test-mode email sent to self.",
+                notes=f"Sent to {res['recipient']}",
+                provider_message_id=str(res.get("provider_message_id") or ""),
                 created_at=ts,
                 updated_at=ts,
             )
         )
     db.commit()
     return EmailSendResponse(**res)
+
+
+@app.get("/api/test-addresses", response_model=list[TestAddressOut])
+def list_test_addresses(
+    profile_id: str = Query(...),
+    db: Session = Depends(get_user_db),
+) -> list[TestAddressOut]:
+    rows = (
+        db.query(VerifiedTestEmailRow)
+        .filter(VerifiedTestEmailRow.profile_id == profile_id)
+        .order_by(VerifiedTestEmailRow.created_at.desc())
+        .all()
+    )
+    return [
+        TestAddressOut(
+            id=r.id,
+            profile_id=r.profile_id,
+            email=r.email,
+            confirmed=bool(r.confirmed),
+            created_at=r.created_at,
+            confirmed_at=r.confirmed_at,
+        )
+        for r in rows
+    ]
+
+
+@app.post("/api/test-addresses", response_model=TestAddressOut)
+def add_test_address(
+    payload: TestAddressCreate,
+    db: Session = Depends(get_user_db),
+) -> TestAddressOut:
+    code = f"{random.randint(100000, 999999)}"
+    clean_email = payload.email.strip().lower()
+    try:
+        send_verification_code_email(clean_email, code)
+    except MailValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except SendGuardError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to send verification code: {exc}") from exc
+
+    existing = (
+        db.query(VerifiedTestEmailRow)
+        .filter(
+            VerifiedTestEmailRow.profile_id == payload.profile_id,
+            VerifiedTestEmailRow.email == clean_email,
+        )
+        .first()
+    )
+    ts = now_iso()
+    if existing:
+        existing.code = code
+        existing.confirmed = False
+        existing.confirmed_at = None
+        db.commit()
+        db.refresh(existing)
+        row = existing
+    else:
+        row = VerifiedTestEmailRow(
+            id=str(uuid.uuid4())[:12],
+            profile_id=payload.profile_id,
+            email=clean_email,
+            code=code,
+            confirmed=False,
+            created_at=ts,
+            confirmed_at=None,
+        )
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+
+    return TestAddressOut(
+        id=row.id,
+        profile_id=row.profile_id,
+        email=row.email,
+        confirmed=bool(row.confirmed),
+        created_at=row.created_at,
+        confirmed_at=row.confirmed_at,
+    )
+
+
+@app.post("/api/test-addresses/confirm", response_model=TestAddressOut)
+def confirm_test_address(
+    payload: TestAddressConfirm,
+    db: Session = Depends(get_user_db),
+) -> TestAddressOut:
+    clean_email = payload.email.strip().lower()
+    row = (
+        db.query(VerifiedTestEmailRow)
+        .filter(
+            VerifiedTestEmailRow.profile_id == payload.profile_id,
+            VerifiedTestEmailRow.email == clean_email,
+        )
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Test address not found.")
+    if row.code != payload.code.strip():
+        raise HTTPException(status_code=400, detail="Invalid 6-digit verification code.")
+    row.confirmed = True
+    row.confirmed_at = now_iso()
+    db.commit()
+    db.refresh(row)
+    return TestAddressOut(
+        id=row.id,
+        profile_id=row.profile_id,
+        email=row.email,
+        confirmed=bool(row.confirmed),
+        created_at=row.created_at,
+        confirmed_at=row.confirmed_at,
+    )
+
+
+@app.delete("/api/test-addresses/{address_id}")
+def delete_test_address(address_id: str, db: Session = Depends(get_user_db)) -> dict[str, bool]:
+    row = db.query(VerifiedTestEmailRow).filter(VerifiedTestEmailRow.id == address_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Test address not found.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
 
 
 @app.get("/api/outreach", response_model=list[OutreachOut])

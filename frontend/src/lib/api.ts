@@ -11,6 +11,7 @@ import type {
   OutreachStatus,
   PersonDetail,
   Profile,
+  TestAddress,
   UserSettings,
 } from "./types";
 
@@ -139,11 +140,31 @@ export const api = {
     to_email: string;
     subject: string;
     body: string;
+    profile_email?: string | null;
+    sender_name?: string | null;
   }) =>
     request<EmailSendResult>("/api/emails/send", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  listTestAddresses: (profileId: string) =>
+    request<TestAddress[]>(`/api/test-addresses?profile_id=${encodeURIComponent(profileId)}`),
+
+  addTestAddress: (profileId: string, email: string) =>
+    request<TestAddress>("/api/test-addresses", {
+      method: "POST",
+      body: JSON.stringify({ profile_id: profileId, email }),
+    }),
+
+  confirmTestAddress: (profileId: string, email: string, code: string) =>
+    request<TestAddress>("/api/test-addresses/confirm", {
+      method: "POST",
+      body: JSON.stringify({ profile_id: profileId, email, code }),
+    }),
+
+  deleteTestAddress: (id: string) =>
+    request<{ deleted: boolean }>(`/api/test-addresses/${id}`, { method: "DELETE" }),
 
   listOutreach: (profileId: string) =>
     request<OutreachItem[]>(`/api/outreach?profile_id=${encodeURIComponent(profileId)}`),

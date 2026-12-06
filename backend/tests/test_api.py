@@ -75,6 +75,7 @@ def test_cv_parser_education_variants() -> None:
     # 1. UG + PG (Sample CV)
     parsed = parse_cv_text(SAMPLE_CV_TEXT)
     assert parsed["name"] == "Aarav Sharma"
+    assert parsed["email"] == "aarav.sharma@scoutindia-dev.org"
     assert parsed["education"]["ug"]["college"] == "NIT Surathkal"
     assert parsed["education"]["ug"]["course"] == "B.Tech"
     assert parsed["education"]["ug"]["start_year"] == 2020
@@ -192,34 +193,66 @@ def test_send_guard_blocks_real_founders_and_allows_self(client: TestClient) -> 
     pid = prof_res.json()["id"]
     matches = client.get(f"/api/matches?profile_id={pid}&limit=1").json()
     person_id = matches[0]["person_id"]
+    contact_email = matches[0]["email_guess"] or "tanmai@hasura.io"
 
-    blocked = client.post(
+    # 1. Blocks contact address in people table
+    blocked_contact = client.post(
         "/api/emails/send",
         json={
             "profile_id": pid,
             "person_id": person_id,
-            "to_email": "founder@razorpay.com",
+            "to_email": contact_email,
             "subject": "Hello",
             "body": "Test body",
         },
     )
-    assert blocked.status_code == 403
+    assert blocked_contact.status_code == 403
 
+    # 2. Blocks synthetic / reserved domains
+    for bad_addr in ("someone@example.com", "demo@foo.invalid"):
+        blocked_syn = client.post(
+            "/api/emails/send",
+            json={
+                "profile_id": pid,
+                "person_id": person_id,
+                "to_email": bad_addr,
+                "subject": "Hello",
+                "body": "Test body",
+            },
+        )
+        assert blocked_syn.status_code == 403
+
+    # 3. Blocks unconfirmed non-profile address
+    blocked_unconf = client.post(
+        "/api/emails/send",
+        json={
+            "profile_id": pid,
+            "person_id": person_id,
+            "to_email": "unconfirmed-other@scoutindia-dev.org",
+            "subject": "Hello",
+            "body": "Test body",
+        },
+    )
+    assert blocked_unconf.status_code == 403
+
+    # 4. Allows own profile email
     allowed = client.post(
         "/api/emails/send",
         json={
             "profile_id": pid,
             "person_id": person_id,
-            "to_email": "aarav.sharma@example.com",
+            "to_email": "aarav.sharma@scoutindia-dev.org",
             "subject": "Hello",
             "body": "Test body",
         },
     )
     assert allowed.status_code == 200
     assert allowed.json()["delivered"] is True
+    assert allowed.json()["provider_message_id"]
 
     outreach_list = client.get(f"/api/outreach?profile_id={pid}").json()
     assert len(outreach_list) == 1
+    assert outreach_list[0]["provider_message_id"]
     oid = outreach_list[0]["id"]
     patched = client.patch(
         f"/api/outreach/{oid}",
@@ -227,6 +260,109 @@ def test_send_guard_blocks_real_founders_and_allows_self(client: TestClient) -> 
     )
     assert patched.status_code == 200
     assert patched.json()["status"] == "Opened/Replied"
+
+
+def test_confirmation_code_profile_reset_rate_limit_and_facts_engine(client: TestClient) -> None:
+    from app.db import SessionLocal, VerifiedTestEmailRow
+
+    prof = client.post("/api/profile/sample").json()
+    pid = prof["id"]
+    matches = client.get(f"/api/matches?profile_id={pid}&limit=5").json()
+    person_id = matches[0]["person_id"]
+
+    # Facts engine: no founding-year overlapping_years & no skill repeated in Domain/Interest
+    for m in matches:
+        facts = m["shared_facts"]
+        assert not any("founded" in f.lower() for f in facts)
+        skills_set = {f.split(": ", 1)[1].lower() for f in facts if f.startswith("Skill/Stack: ")}
+        domains_set = {f.split(": ", 1)[1].lower() for f in facts if f.startswith("Domain/Interest: ")}
+        assert skills_set.isdisjoint(domains_set)
+
+    # Confirmation code flow
+    extra_addr = "alt-inbox@scoutindia-dev.org"
+    add_res = client.post("/api/test-addresses", json={"profile_id": pid, "email": extra_addr})
+    assert add_res.status_code == 200
+    with SessionLocal() as db:
+        row = db.query(VerifiedTestEmailRow).filter(
+            VerifiedTestEmailRow.profile_id == pid,
+            VerifiedTestEmailRow.email == extra_addr,
+        ).first()
+        code = row.code
+
+    conf_res = client.post(
+        "/api/test-addresses/confirm",
+        json={"profile_id": pid, "email": extra_addr, "code": code},
+    )
+    assert conf_res.status_code == 200
+    assert conf_res.json()["confirmed"] is True
+
+    send_alt = client.post(
+        "/api/emails/send",
+        json={
+            "profile_id": pid,
+            "person_id": person_id,
+            "to_email": extra_addr,
+            "subject": "Alt test",
+            "body": "Body",
+        },
+    )
+    assert send_alt.status_code == 200
+
+    # Profile-missing path after simulated DB reset
+    missing_404 = client.post(
+        "/api/emails/send",
+        json={
+            "profile_id": "nonexistent-reset-id",
+            "person_id": person_id,
+            "to_email": "someone@scoutindia-dev.org",
+            "subject": "Hi",
+            "body": "Body",
+        },
+    )
+    assert missing_404.status_code == 404
+    assert "Re-save your profile" in missing_404.json()["detail"].replace("re-save", "Re-save")
+
+    # Works after DB reset when body carries profile_email!
+    resilient_ok = client.post(
+        "/api/emails/send",
+        json={
+            "profile_id": "nonexistent-reset-id-2",
+            "person_id": person_id,
+            "to_email": "bhargav@scoutindia-dev.org",
+            "profile_email": "bhargav@scoutindia-dev.org",
+            "subject": "Hi",
+            "body": "Body",
+        },
+    )
+    assert resilient_ok.status_code == 200
+
+    # Rate limit: 10 sends/hour per profile -> 11th returns 429
+    rl_pid = "rate-limit-profile"
+    for i in range(10):
+        r = client.post(
+            "/api/emails/send",
+            json={
+                "profile_id": rl_pid,
+                "person_id": person_id,
+                "to_email": "rl@scoutindia-dev.org",
+                "profile_email": "rl@scoutindia-dev.org",
+                "subject": f"Hi {i}",
+                "body": "Body",
+            },
+        )
+        assert r.status_code == 200
+    r11 = client.post(
+        "/api/emails/send",
+        json={
+            "profile_id": rl_pid,
+            "person_id": person_id,
+            "to_email": "rl@scoutindia-dev.org",
+            "profile_email": "rl@scoutindia-dev.org",
+            "subject": "Hi 11",
+            "body": "Body",
+        },
+    )
+    assert r11.status_code == 429
 
 
 def test_matches_never_empty_and_all_filters_ignored(client: TestClient) -> None:
@@ -271,7 +407,7 @@ def test_settings_batch_meetings_dashboard_export_and_delete(client: TestClient)
         f"/api/settings?profile_id={pid}",
         json={
             "display_name": "Aarav S.",
-            "test_email": "aarav.sharma@example.com",
+            "test_email": "aarav.sharma@scoutindia-dev.org",
             "school_short_name": "IITM",
             "affiliations_enabled": True,
             "signature": "github.com/aaravsharma",

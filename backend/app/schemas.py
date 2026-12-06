@@ -144,15 +144,38 @@ class EmailSendRequest(BaseModel):
     person_id: str
     to_email: str = Field(..., min_length=3, max_length=160)
     subject: str = Field(..., min_length=1, max_length=240)
-    body: str = Field(..., min_length=1, max_length=8000)
+    body: str = Field(..., min_length=1, max_length=5000)
+    profile_email: Optional[str] = Field(default=None, max_length=160)
+    sender_name: Optional[str] = Field(default=None, max_length=120)
 
 
 class EmailSendResponse(BaseModel):
     delivered: bool
-    mode: Literal["smtp", "simulated"]
+    mode: Literal["smtp", "resend", "simulated"]
     recipient: str
+    provider_message_id: Optional[str] = None
     test_mode_guard: str
     message: str
+
+
+class TestAddressCreate(BaseModel):
+    profile_id: str
+    email: str = Field(..., min_length=3, max_length=160)
+
+
+class TestAddressConfirm(BaseModel):
+    profile_id: str
+    email: str = Field(..., min_length=3, max_length=160)
+    code: str = Field(..., min_length=6, max_length=6)
+
+
+class TestAddressOut(BaseModel):
+    id: str
+    profile_id: str
+    email: str
+    confirmed: bool
+    created_at: str
+    confirmed_at: Optional[str] = None
 
 
 OutreachStatus = Literal[
@@ -197,6 +220,7 @@ class OutreachOut(BaseModel):
     body: Optional[str] = None
     notes: str
     followup_date: Optional[str] = None
+    provider_message_id: Optional[str] = None
     updated_at: str
     created_at: str
 

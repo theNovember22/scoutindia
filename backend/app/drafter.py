@@ -59,7 +59,8 @@ def draft_grounded_email(
     if skill_shared:
         hook_parts.append(f"building with {', '.join(skill_shared[:2])}")
 
-    if hook_parts:
+    # Honest neutral intro if fewer than 2 verified shared facts
+    if len(shared_facts) >= 2 and hook_parts:
         hook_line = f"I'm reaching out as a {' and '.join(hook_parts[:2])} who has been closely following {company['name']}'s work in {company['sector']}."
     else:
         hook_line = f"I've been following {company['name']}'s work in {company['sector']} ({company['hq_city']}) and wanted to reach out directly."

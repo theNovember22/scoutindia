@@ -99,10 +99,20 @@ export interface EmailDraft {
 
 export interface EmailSendResult {
   delivered: boolean;
-  mode: "smtp" | "simulated";
+  mode: "smtp" | "resend" | "simulated";
   recipient: string;
+  provider_message_id?: string | null;
   test_mode_guard: string;
   message: string;
+}
+
+export interface TestAddress {
+  id: string;
+  profile_id: string;
+  email: string;
+  confirmed: boolean;
+  created_at: string;
+  confirmed_at: string | null;
 }
 
 export interface OutreachItem {

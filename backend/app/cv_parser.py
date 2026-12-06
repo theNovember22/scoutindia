@@ -48,7 +48,7 @@ INTEREST_TAXONOMY: list[str] = [
 ]
 
 SAMPLE_CV_TEXT = """Aarav Sharma
-aarav.sharma@example.com | Bengaluru, India | github.com/aaravsharma
+aarav.sharma@scoutindia-dev.org | Bengaluru, India | github.com/aaravsharma
 
 SUMMARY
 Founding-minded Full-Stack & AI Engineer (M.Tech CS, IIT Madras). Previously Software Engineer Intern at Razorpay and open-source contributor to TypeScript & Python developer tools. Passionate about AI Agents, Developer Experience, Fintech Infrastructure, and Open Source.

@@ -40,11 +40,24 @@ class Settings:
     # Hard safeguard: test emails can ONLY be sent to this address (or the user's own email)
     TEST_RECIPIENT_EMAIL: str = os.getenv("TEST_RECIPIENT_EMAIL", "").strip().lower()
 
+    # Mail delivery driver: "smtp" (local dev / Mailpit), "resend" (production HTTPS), or "simulated"
+    MAIL_DRIVER: str = os.getenv(
+        "MAIL_DRIVER",
+        "resend"
+        if os.getenv("RESEND_API_KEY")
+        else ("smtp" if os.getenv("SMTP_HOST") else "simulated"),
+    ).strip().lower()
+    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
+    MAIL_FROM: str = os.getenv(
+        "MAIL_FROM", os.getenv("SMTP_FROM", "ScoutIndia <onboarding@resend.dev>")
+    ).strip()
+
     SMTP_HOST: str = os.getenv("SMTP_HOST", "").strip()
     SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USER: str = os.getenv("SMTP_USER", "").strip()
     SMTP_PASS: str = os.getenv("SMTP_PASS", "").strip()
     SMTP_FROM: str = os.getenv("SMTP_FROM", "noreply@scoutindia.local").strip()
+    SMTP_USE_TLS: bool = os.getenv("SMTP_USE_TLS", "true").strip().lower() in ("1", "true", "yes")
 
     MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "5"))
     RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))

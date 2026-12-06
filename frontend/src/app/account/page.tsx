@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Compass, Download, LogOut, Play, Save, Trash2 } from "lucide-react";
+import { Compass, Download, LogOut, MailCheck, Play, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
+import type { TestAddress } from "@/lib/types";
 import { startIntroduction, startWalkthrough } from "@/lib/tours";
 import { AppShell } from "@/components/AppShell";
 import { useWorkspace } from "@/components/WorkspaceProvider";
@@ -22,6 +23,16 @@ export default function AccountPage() {
   const [defaultTone, setDefaultTone] = useState<"warm" | "concise" | "technical">("warm");
   const [followupDays, setFollowupDays] = useState(4);
   const [saving, setSaving] = useState(false);
+
+  const [testAddresses, setTestAddresses] = useState<TestAddress[]>([]);
+  const [newTestEmail, setNewTestEmail] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<string | null>(null);
+  const [confirmCode, setConfirmCode] = useState("");
+
+  useEffect(() => {
+    if (!profile) return;
+    api.listTestAddresses(profile.id).then(setTestAddresses).catch(() => {});
+  }, [profile]);
 
   useEffect(() => {
     if (settings) {
@@ -272,6 +283,109 @@ export default function AccountPage() {
                 >
                   <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save Settings"}
                 </button>
+              </div>
+
+              {/* My Test Addresses */}
+              <div className="pt-4 border-t border-[var(--border)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xs font-semibold flex items-center gap-1.5">
+                      <MailCheck className="w-3.5 h-3.5 text-[var(--accent)]" /> My test addresses
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Add extra owned addresses and confirm via 6-digit code.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={newTestEmail}
+                    onChange={(e) => setNewTestEmail(e.target.value)}
+                    placeholder="other-inbox@gmail.com"
+                    className="flex-1 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!profile || !newTestEmail.trim()) return;
+                      try {
+                        const added = await api.addTestAddress(profile.id, newTestEmail.trim());
+                        setTestAddresses((prev) => [added, ...prev.filter((x) => x.email !== added.email)]);
+                        setConfirmTarget(added.email);
+                        setNewTestEmail("");
+                        notify(`6-digit code sent to ${added.email}`);
+                      } catch (e) {
+                        notify(e instanceof Error ? e.message : "Failed to add address");
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add
+                  </button>
+                </div>
+
+                {confirmTarget && (
+                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--surface-muted)]/60">
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Enter 6-digit code for <strong>{confirmTarget}</strong>:
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={confirmCode}
+                      onChange={(e) => setConfirmCode(e.target.value)}
+                      placeholder="123456"
+                      className="w-24 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-xs font-mono-code outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!profile || !confirmTarget) return;
+                        try {
+                          const confirmed = await api.confirmTestAddress(profile.id, confirmTarget, confirmCode);
+                          setTestAddresses((prev) => prev.map((x) => (x.id === confirmed.id ? confirmed : x)));
+                          setConfirmTarget(null);
+                          setConfirmCode("");
+                          notify(`${confirmed.email} confirmed!`);
+                        } catch (e) {
+                          notify(e instanceof Error ? e.message : "Invalid code");
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                  </div>
+                )}
+
+                {testAddresses.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {testAddresses.map((ta) => (
+                      <li
+                        key={ta.id}
+                        className="flex items-center justify-between px-3 py-1.5 rounded-xl border border-[var(--border)] text-xs"
+                      >
+                        <span>
+                          {ta.email}{" "}
+                          <span className={`ml-1.5 text-[10px] px-2 py-0.5 rounded-full ${ta.confirmed ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}>
+                            {ta.confirmed ? "Confirmed" : "Pending code"}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteTestAddress(ta.id);
+                            setTestAddresses((prev) => prev.filter((x) => x.id !== ta.id));
+                          }}
+                          className="text-rose-500 hover:underline text-[11px] cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </section>
 

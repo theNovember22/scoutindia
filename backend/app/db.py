@@ -47,8 +47,21 @@ class OutreachRow(Base):
     body = Column(Text, nullable=True)
     notes = Column(Text, nullable=False, default="")
     followup_date = Column(String(32), nullable=True)
+    provider_message_id = Column(String(160), nullable=True)
     created_at = Column(String(64), nullable=False)
     updated_at = Column(String(64), nullable=False)
+
+
+class VerifiedTestEmailRow(Base):
+    __tablename__ = "verified_test_emails"
+
+    id = Column(String(64), primary_key=True)
+    profile_id = Column(String(64), nullable=False, index=True)
+    email = Column(String(160), nullable=False)
+    code = Column(String(12), nullable=False)
+    confirmed = Column(Boolean, nullable=False, default=False)
+    created_at = Column(String(64), nullable=False)
+    confirmed_at = Column(String(64), nullable=True)
 
 
 class UserSettingsRow(Base):
@@ -105,6 +118,9 @@ def init_user_db() -> None:
             cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(outreach)").fetchall()]
             if "followup_date" not in cols:
                 conn.exec_driver_sql("ALTER TABLE outreach ADD COLUMN followup_date VARCHAR(32)")
+                conn.commit()
+            if "provider_message_id" not in cols:
+                conn.exec_driver_sql("ALTER TABLE outreach ADD COLUMN provider_message_id VARCHAR(160)")
                 conn.commit()
 
 
@@ -281,6 +297,18 @@ def get_seed_counts() -> tuple[int, int]:
         c_cnt = conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
         p_cnt = conn.execute("SELECT COUNT(*) FROM people").fetchone()[0]
         return int(c_cnt), int(p_cnt)
+    finally:
+        conn.close()
+
+
+def is_email_in_people_table(email: str) -> bool:
+    conn = _seed_conn()
+    try:
+        row = conn.execute(
+            "SELECT 1 FROM people WHERE LOWER(email_guess) = LOWER(?) LIMIT 1",
+            (email.strip(),),
+        ).fetchone()
+        return row is not None
     finally:
         conn.close()
 

@@ -42,7 +42,9 @@ Open [http://localhost:3000](http://localhost:3000) and click **"Try with Sample
 | `DATABASE_URL` | Backend (Render) | Prod | Neon Postgres connection string (falls back to local SQLite if unset) |
 | `CORS_ORIGINS` | Backend (Render) | Yes | Comma-separated allowed frontend origins (e.g. `https://your-app.vercel.app`) |
 | `TEST_RECIPIENT_EMAIL` | Backend (Render) | Optional | Fallback allowed test-send email address |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Backend (Render) | Optional | SMTP credentials for real test-email delivery to yourself (simulated if unset) |
+| `MAIL_DRIVER` | Backend | Yes | `smtp` (local dev / Mailpit), `resend` (production HTTPS), or `simulated` |
+| `RESEND_API_KEY`, `MAIL_FROM` | Backend (Prod) | Prod | Resend HTTPS API key & sender (Render Free tier blocks outbound SMTP ports 25/465/587, so HTTPS is used in prod) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS` | Backend (Local) | Local | Local SMTP / Mailpit (`docker compose up -d` starts Mailpit on `localhost:1025`, UI on `:8025`) |
 
 ## Deployment (Free Tiers)
 - **Backend (Render):** Connect repo → New Blueprint (`render.yaml`) or Web Service with Root Directory `backend`, Build `pip install -r requirements.txt`, Start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set `DATABASE_URL` (Neon Postgres) and `CORS_ORIGINS`.
