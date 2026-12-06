@@ -1,0 +1,314 @@
+{
+  "postman": {
+    "slug": "Postman_(software)",
+    "title": "Postman, Inc.",
+    "extract": "Postman, Inc. is an American software company that offers an API testing platform for developers. Postman also maintains the Postman API Network, a directory of over 100,000 public APIs that is listed as the world\u2019s largest such collection. The company is headquartered in San Francisco and maintains additional offices in Tokyo and Bengaluru, where Postman was founded.",
+    "description": "American software company",
+    "page_url": "https://en.wikipedia.org/wiki/Postman%2C_Inc.",
+    "retrieved_at": "2026-12-06T05:38:59.423580+00:00"
+  },
+  "browserstack": {
+    "slug": "BrowserStack",
+    "title": "BrowserStack",
+    "extract": "BrowserStack is a cloud-based software testing platform founded in 2011. It provides tools for testing websites and mobile applications across multiple devices, browsers, and operating systems. The company is headquartered in Mumbai, with additional offices in San Francisco, New York, and Ireland.",
+    "description": "Software company based in India",
+    "page_url": "https://en.wikipedia.org/wiki/BrowserStack",
+    "retrieved_at": "2026-12-06T05:39:00.618712+00:00"
+  },
+  "frappe": {
+    "slug": "ERPNext",
+    "title": "ERPNext",
+    "extract": "ERPNext is a free and open-source integrated enterprise resource planning (ERP) software developed by an Indian software company Frappe Technologies Pvt. Ltd. It is built on the MariaDB database system using Frappe, a Python based server-side framework.",
+    "description": "Enterprise resource planning software",
+    "page_url": "https://en.wikipedia.org/wiki/ERPNext",
+    "retrieved_at": "2026-12-06T05:39:05.671708+00:00"
+  },
+  "zerodha": {
+    "slug": "Zerodha",
+    "title": "Zerodha",
+    "extract": "Zerodha Broking Ltd is an Indian brokerage and financial services company, based in Bengaluru. It offers an online trading platform that facilitates institutional and retail trading of stocks, derivatives, currencies, commodities, mutual funds, and bonds. It is a member of the National Stock Exchange of India (NSE), Bombay Stock Exchange (BSE), and the Multi Commodity Exchange (MCX).",
+    "description": "Indian financial services company",
+    "page_url": "https://en.wikipedia.org/wiki/Zerodha",
+    "retrieved_at": "2026-12-06T05:39:11.390895+00:00"
+  },
+  "phonepe": {
+    "slug": "PhonePe",
+    "title": "PhonePe",
+    "extract": "PhonePe is an Indian digital payments and financial services company, headquartered in Bengaluru. It was founded in December 2015, by Sameer Nigam, Rahul Chari and Burzin Engineer. The PhonePe app, based on the Unified Payments Interface, went live in August 2016.",
+    "description": "Indian financial technology company",
+    "page_url": "https://en.wikipedia.org/wiki/PhonePe",
+    "retrieved_at": "2026-12-06T05:39:14.976601+00:00"
+  },
+  "freshworks": {
+    "slug": "Freshworks",
+    "title": "Freshworks",
+    "extract": "Freshworks Inc. is a cloud-based software-as-a-service company, founded in 2010 in Chennai, India. The company provides cloud-based tools for customer relationship management (CRM), IT service management (ITSM), and e-commerce marketing.",
+    "description": "Software company",
+    "page_url": "https://en.wikipedia.org/wiki/Freshworks",
+    "retrieved_at": "2026-12-06T05:39:17.242795+00:00"
+  },
+  "zoho": {
+    "slug": "Zoho_Corporation",
+    "title": "Zoho Corporation",
+    "extract": "Zoho Corporation is a technology company founded by Sridhar Vembu. It is based in Austin, Texas and Chennai, India. Its range of software tools cater to sales and marketing, customer service, and internet security. According to Forbes, as of 2025, its software is used by over 120 million users across over a million organisations.",
+    "description": "Indian technology company",
+    "page_url": "https://en.wikipedia.org/wiki/Zoho_Corporation",
+    "retrieved_at": "2026-12-06T05:39:18.904111+00:00"
+  },
+  "icertis": {
+    "slug": "Icertis",
+    "title": "Icertis",
+    "extract": "Icertis is an American privately owned software company that provides contract management software to enterprise businesses using a software-as-a-service model. The company, which was founded in 2009, is headquartered in Bellevue, Washington.",
+    "description": "American privately owned software company",
+    "page_url": "https://en.wikipedia.org/wiki/Icertis",
+    "retrieved_at": "2026-12-06T05:39:20.735879+00:00"
+  },
+  "druva": {
+    "slug": "Druva",
+    "title": "Druva",
+    "extract": "Druva Inc. is an American privately held software company. The company provides SaaS-based data protection and management products.",
+    "description": "Software company",
+    "page_url": "https://en.wikipedia.org/wiki/Druva",
+    "retrieved_at": "2026-12-06T05:39:21.388363+00:00"
+  },
+  "zepto": {
+    "slug": "Zepto_(company)",
+    "title": "Zepto (company)",
+    "extract": "Zepto is an Indian quick-commerce company headquartered in Bengaluru. It was founded in July 2021 by Aadit Palicha and Kaivalya Vohra. As of August 2024, the company is valued at over $5 billion and operates over 250 dark-stores across ten metropolitan areas in India.",
+    "description": "Quick-commerce company",
+    "page_url": "https://en.wikipedia.org/wiki/Zepto_(company)",
+    "retrieved_at": "2026-12-06T05:39:23.361747+00:00"
+  },
+  "swiggy": {
+    "slug": "Swiggy",
+    "title": "Swiggy",
+    "extract": "Swiggy is an Indian online food ordering and delivery company, headquartered in Bengaluru. As of 2025, it operates food delivery services in more than 700 Indian cities, and quick-commerce services under the name Instamart in 100 cities. The company was incorporated in 2013.",
+    "description": "Indian online food delivery company",
+    "page_url": "https://en.wikipedia.org/wiki/Swiggy",
+    "retrieved_at": "2026-12-06T05:39:23.974249+00:00"
+  },
+  "zomato": {
+    "slug": "Zomato",
+    "title": "Zomato",
+    "extract": "Zomato is an Indian online food ordering and delivery service owned by Eternal Limited. Created in 2008 by Deepinder Goyal and Pankaj Chaddah, it began as a restaurant aggregator, providing menu information, user reviews, and recommendations, and expanding to more than 20 countries by 2015. In 2015, Zomato entered the food delivery market in India, which soon after became its core business.",
+    "description": "Indian food delivery service",
+    "page_url": "https://en.wikipedia.org/wiki/Zomato",
+    "retrieved_at": "2026-12-06T05:39:24.942216+00:00"
+  },
+  "meesho": {
+    "slug": "Meesho",
+    "title": "Meesho",
+    "extract": "Meesho Limited is an Indian e-commerce company, headquartered in Bengaluru. Founded by Vidit Aatrey and Sanjeev Barnwal in December 2015, Meesho is an online marketplace in categories such as fashion, home and kitchen, beauty and personal care, electronics accessories, and daily use products.",
+    "description": "Online commerce platform based in India",
+    "page_url": "https://en.wikipedia.org/wiki/Meesho",
+    "retrieved_at": "2026-12-06T05:39:25.761320+00:00"
+  },
+  "dream11": {
+    "slug": "Dream11",
+    "title": "Dream11",
+    "extract": "Dream11 is an Indian fantasy sports platform that allows users to play daily fantasy sports contests, primarily in cricket. The platform allowed users to take part in paid and free contests by assembling a virtual team of real-life players, and score points based on those players' actual statistical performance on the field of play. Paid contests were discontinued in August 2025 after the Parliament of India passed the Promotion and Regulation of Online Gaming Act, 2025.",
+    "description": "Indian fantasy sports platform",
+    "page_url": "https://en.wikipedia.org/wiki/Dream11",
+    "retrieved_at": "2026-12-06T05:39:26.679694+00:00"
+  },
+  "urban-company": {
+    "slug": "Urban_Company",
+    "title": "Urban Company",
+    "extract": "Urban Company Limited, formerly known as UrbanClap, is an Indian multinational company that operates an online platform for booking home and personal services. The company was founded in 2014 by Abhiraj Singh Bhal, Varun Khaitan, and Raghav Chandra and is headquartered in Gurgaon, Haryana. In January 2020, the company changed its name from UrbanClap to Urban Company.",
+    "description": "Indian home service company",
+    "page_url": "https://en.wikipedia.org/wiki/Urban_Company",
+    "retrieved_at": "2026-12-06T05:39:27.638561+00:00"
+  },
+  "nykaa": {
+    "slug": "Nykaa",
+    "title": "Nykaa",
+    "extract": "FSN E-Commerce Ventures Ltd, doing business as Nykaa, is an Indian retail company, headquartered in Mumbai. It sells beauty, wellness and fashion products online and through physical stores. It also operates an eB2B distribution business called Superstore by Nykaa.",
+    "description": "Indian online beauty retailer",
+    "page_url": "https://en.wikipedia.org/wiki/Nykaa",
+    "retrieved_at": "2026-12-06T05:39:29.666784+00:00"
+  },
+  "lenskart": {
+    "slug": "Lenskart",
+    "title": "Lenskart",
+    "extract": "Lenskart Solutions Limited is an Indian multinational eyewear company, based in Gurgaon. As a\u00a0vertically integrated\u00a0company, it designs, manufactures, distributes, and retails prescription and regular eyewear. It sells\u00a0its products through its website, a mobile app, and 2,000+ physical stores.",
+    "description": "Indian eyewear retail company",
+    "page_url": "https://en.wikipedia.org/wiki/Lenskart",
+    "retrieved_at": "2026-12-06T05:39:30.276567+00:00"
+  },
+  "ather-energy": {
+    "slug": "Ather_Energy",
+    "title": "Ather Energy",
+    "extract": "Ather Energy is an Indian electric two-wheeler manufacturer headquartered in Bengaluru. It was founded by Tarun Mehta and Swapnil Jain in 2013. It manufactures electric scooters, including the Ather 450 series and Ather Rizta. It has EV manufacturing facilities in Whitefield, Bangalore, and Hosur, Tamil Nadu. It has also established an electric vehicle charging network across India called Ather Grid.",
+    "description": "Indian electric vehicle manufacturer company",
+    "page_url": "https://en.wikipedia.org/wiki/Ather_Energy",
+    "retrieved_at": "2026-12-06T05:39:30.885043+00:00"
+  },
+  "ola-electric": {
+    "slug": "Ola_Electric",
+    "title": "Ola Electric",
+    "extract": "Ola Electric Mobility Limited is an Indian electric vehicle manufacturer headquartered in Bengaluru. Founded in 2017 by Bhavish Aggarwal, the company designs and manufactures electric two-wheelers, including the Ola S1 in three variants named Ola S1 Air, Ola S1X and S1 Pro. It has its manufacturing facility located in Krishnagiri, Tamil Nadu.",
+    "description": "Indian electric scooter manufacturer",
+    "page_url": "https://en.wikipedia.org/wiki/Ola_Electric",
+    "retrieved_at": "2026-12-06T05:39:31.483962+00:00"
+  },
+  "skyroot-aerospace": {
+    "slug": "Skyroot_Aerospace",
+    "title": "Skyroot Aerospace",
+    "extract": "Skyroot Aerospace Private Limited is an Indian private aerospace manufacturer and commercial launch service provider headquartered in Hyderabad, Telangana. The company was founded by two former ISRO scientists, Pawan Kumar Chandana, and Naga Bharath Daka.",
+    "description": "Indian spaceflight company",
+    "page_url": "https://en.wikipedia.org/wiki/Skyroot_Aerospace",
+    "retrieved_at": "2026-12-06T05:39:32.005218+00:00"
+  },
+  "pixxel": {
+    "slug": "Pixxel",
+    "title": "Pixxel",
+    "extract": "Pixxel (pik\u00b7sl) is a Indian private space technology company building a constellation of hyperspectral imaging satellites into a sun-synchronous orbit.",
+    "description": "Indian aerospace company",
+    "page_url": "https://en.wikipedia.org/wiki/Pixxel",
+    "retrieved_at": "2026-12-06T05:39:32.546493+00:00"
+  },
+  "agnikul": {
+    "slug": "Agnikul_Cosmos",
+    "title": "AgniKul Cosmos",
+    "extract": "AgniKul Cosmos Private Limited is an Indian private aerospace manufacturer and commercial launch service provider based in National Centre for Combustion Research and Development (NCCRD) of IIT Madras, Chennai. The start up aims to develop and launch its own small-lift launch vehicle such as the Agnibaan, capable of placing 100\u00a0kg (220\u00a0lb) payload into a 700\u00a0km (430\u00a0mi) orbit.",
+    "description": "Indian private aerospace company",
+    "page_url": "https://en.wikipedia.org/wiki/AgniKul_Cosmos",
+    "retrieved_at": "2026-12-06T05:39:33.307940+00:00"
+  },
+  "yulu": {
+    "slug": "Yulu",
+    "title": "Yulu",
+    "extract": "Yulu may refer to the following.",
+    "description": "Topics referred to by the same term",
+    "page_url": "https://en.wikipedia.org/wiki/Yulu",
+    "retrieved_at": "2026-12-06T05:39:33.970677+00:00"
+  },
+  "blue-smart": {
+    "slug": "BluSmart",
+    "title": "BluSmart",
+    "extract": "BluSmart Mobility was an Indian ride-sharing company, headquartered in Gurugram. It was founded by Anmol Singh Jaggi, Punit K Goyal and Puneet Singh Jaggi in 2019.",
+    "description": "Indian electric cab company",
+    "page_url": "https://en.wikipedia.org/wiki/BluSmart",
+    "retrieved_at": "2026-12-06T05:39:34.605157+00:00"
+  },
+  "pharmeasy": {
+    "slug": "PharmEasy",
+    "title": "PharmEasy",
+    "extract": "PharmEasy is an Indian e-pharmacy company that sells medicines, diagnostics and telehealth online.",
+    "description": "Indian online healthcare company",
+    "page_url": "https://en.wikipedia.org/wiki/PharmEasy",
+    "retrieved_at": "2026-12-06T05:39:35.360603+00:00"
+  },
+  "1mg": {
+    "slug": "1mg",
+    "title": "Tata 1mg",
+    "extract": "Tata 1\u00a0mg, formerly known as 1\u00a0mg, is an Indian digital healthcare company headquartered in Gurugram, Haryana. The company provides integrated healthcare services\u2014including e-pharmacy, e-diagnostics, and tele-consultation\u2014through a digital platform and a growing network of physical retail pharmacies and diagnostic laboratories across India.",
+    "description": "Healthcare platform in Gurugram, India",
+    "page_url": "https://en.wikipedia.org/wiki/Tata_1mg",
+    "retrieved_at": "2026-12-06T05:39:37.258505+00:00"
+  },
+  "delhivery": {
+    "slug": "Delhivery",
+    "title": "Delhivery",
+    "extract": "Delhivery is an Indian logistics and supply chain company, based in Gurgaon. It was founded in 2011 by Sahil Barua, Mohit Tandon, Bhavesh Manglani, Suraj Saharan, and Kapil Bharati.",
+    "description": "Indian logistics company",
+    "page_url": "https://en.wikipedia.org/wiki/Delhivery",
+    "retrieved_at": "2026-12-06T05:39:37.769944+00:00"
+  },
+  "uniphore": {
+    "slug": "Uniphore",
+    "title": "Uniphore",
+    "extract": "Uniphore is an American software company that develops artificial intelligence platforms for business use. The company is headquartered in Palo Alto, California, with offices in the United States, United Kingdom, Spain, Israel, United Arab Emirates, and India. Uniphore is known for its \"Business AI Cloud,\" an enterprise AI platform that combines data, knowledge, models, and software agents for use in sales, marketing, and service. The company has also acquired firms in video emotion AI, AI agents, low-code automation, knowledge automation, voice and screen capture, customer data platforms, and data engineering.",
+    "description": "American software company",
+    "page_url": "https://en.wikipedia.org/wiki/Uniphore",
+    "retrieved_at": "2026-12-06T05:39:39.870376+00:00"
+  },
+  "kore-ai": {
+    "slug": "Gupshup",
+    "title": "Gupshup",
+    "extract": "Gupshup is an American messaging platform for businesses to communicate. With primary operations in India, United States, Europe, Latin America, Africa, Middle East and South East Asia. It is owned and operated by Webaroo Inc.",
+    "description": "American messaging platform",
+    "page_url": "https://en.wikipedia.org/wiki/Gupshup",
+    "retrieved_at": "2026-12-06T05:39:43.282633+00:00"
+  },
+  "sarva-vedantu": {
+    "slug": "Physics_Wallah",
+    "title": "Physics Wallah",
+    "extract": "Physics Wallah Limited (PW) is an Indian educational technology company headquartered in Noida. It was started by Alakh Pandey as a YouTube channel in 2016 and was aimed at teaching physics for the JEE, NEET, and CBSE board examinations. As the channel began to gain more viewership, Pandey also started to post chemistry content. In 2020, Pandey, along with his co-founder, Prateek Maheshwari, established Physics Wallah as a company.",
+    "description": "Indian multinational educational technology company",
+    "page_url": "https://en.wikipedia.org/wiki/Physics_Wallah",
+    "retrieved_at": "2026-12-06T05:39:43.898249+00:00"
+  },
+  "cars24": {
+    "slug": "Cars24",
+    "title": "Cars24",
+    "extract": "Cars24 is an Indian online used car marketplace and retailer with its headquarters in Gurgaon, Haryana. Founded in 2015, it began by buying cars from private owners and selling them to dealers through online auctions, and later added direct sales to consumers, vehicle financing through a non-banking financial company, and operations outside India. It currently operates in India, the United Arab Emirates and Australia.",
+    "description": "Online used car marketplace",
+    "page_url": "https://en.wikipedia.org/wiki/Cars24",
+    "retrieved_at": "2026-12-06T05:39:44.419895+00:00"
+  },
+  "innovaccer": {
+    "slug": "Innovaccer",
+    "title": "Innovaccer",
+    "extract": "Innovaccer Inc. is an American healthcare technology company. Innovaccer was founded in 2014 and is headquartered in San Francisco, California. The company offers an agentic AI platform that unifies clinical, operational, and financial data across health systems, payers, government health agencies, and life sciences organizations. It provides autonomous AI agents and AI-powered software across population health management, revenue cycle management, payer risk and quality, utilization management, patient engagement, and public sector health programs. By 2026, Innovaccer described its overarching strategy as \"The Agentic Cloud for Healthcare.\"",
+    "description": "Healthcare AI company",
+    "page_url": "https://en.wikipedia.org/wiki/Innovaccer",
+    "retrieved_at": "2026-12-06T05:39:44.947513+00:00"
+  },
+  "kap-bellatrix": {
+    "slug": "Bellatrix_Aerospace",
+    "title": "Bellatrix Aerospace",
+    "extract": "Bellatrix Aerospace is a private Indian aerospace manufacturer and small satellite manufacturing company, headquartered in Bengaluru, Karnataka. The company was established in 2015 and in June 2022, the company raised $8 million in a Series A funding round to pursue the development of in-space propulsion systems.",
+    "description": "Indian aerospace company",
+    "page_url": "https://en.wikipedia.org/wiki/Bellatrix_Aerospace",
+    "retrieved_at": "2026-12-06T05:39:50.383722+00:00"
+  },
+  "kap-inmobi": {
+    "slug": "InMobi",
+    "title": "InMobi",
+    "extract": "InMobi is an Indian multinational technology company, based in Bengaluru. Originally an SMS-based search engine, it now operates a mobile-first platform to enable contextual mobile advertising.",
+    "description": "Indian multinational technology company",
+    "page_url": "https://en.wikipedia.org/wiki/InMobi",
+    "retrieved_at": "2026-12-06T05:39:53.015717+00:00"
+  },
+  "kap-sharechat": {
+    "slug": "ShareChat",
+    "title": "ShareChat",
+    "extract": "ShareChat is an Indian social networking service platform, owned by Bangalore-based Mohalla Tech. It was founded by Ankush Sachdeva, Bhanu Pratap Singh and Farid Ahsan, and incorporated on 8 January 2015. ShareChat app has over 350 million monthly active users across 15 Indian languages. In 2022, the company was valued at $5 billion.",
+    "description": "Indian social networking service",
+    "page_url": "https://en.wikipedia.org/wiki/ShareChat",
+    "retrieved_at": "2026-12-06T05:39:54.055458+00:00"
+  },
+  "kap-polygon": {
+    "slug": "Polygon_(blockchain)",
+    "title": "Polygon (blockchain)",
+    "extract": "Polygon is a blockchain platform which aims to create a multi-chain blockchain system compatible with Ethereum. As with Ethereum, it uses a proof-of-stake consensus mechanism for processing transactions on-chain. Polygon's native token is POL, an ERC-20 token which allows for compatibility with other Ethereum cryptocurrencies. It is operated by Polygon Labs.",
+    "description": "Blockchain and cryptocurrency",
+    "page_url": "https://en.wikipedia.org/wiki/Polygon_(blockchain)",
+    "retrieved_at": "2026-12-06T05:39:54.834030+00:00"
+  },
+  "zeta": {
+    "slug": "Zeta_(company)",
+    "title": "Zeta (company)",
+    "extract": "Zeta is a banking software company that was founded by Bhavin Turakhia and Ramki Gaddipati in 2015. The company provides credit and debit card issuer processing, BNPL, core banking and \"mobile experiences\". Zeta provides its products to banks and fintechs.",
+    "description": "Indian banking tech company, founded 2015",
+    "page_url": "https://en.wikipedia.org/wiki/Zeta_(company)",
+    "retrieved_at": "2026-12-06T05:39:56.094684+00:00"
+  },
+  "acko": {
+    "slug": "Acko_General_Insurance",
+    "title": "Acko Insurance",
+    "extract": "Acko Insurance is an Indian private sector general insurance company headquartered in Bengaluru. Founded in November 2016, the company received its license from the Insurance Regulatory and Development Authority of India (IRDAI) in September 2017. Acko follows an online-led model and hence all operations for the company are offered through the digital platform.",
+    "description": "Insurance Company In India",
+    "page_url": "https://en.wikipedia.org/wiki/Acko_Insurance",
+    "retrieved_at": "2026-12-06T05:39:57.746800+00:00"
+  },
+  "rebel-foods": {
+    "slug": "Rebel_Foods",
+    "title": "Rebel Foods",
+    "extract": "Rebel Foods is an Indian online restaurant company which operates 11 cloud kitchen brands including Faasos, Behrouz Biryani and Oven Story. It is the largest cloud kitchen restaurant chain in the world, operating more than 450 cloud kitchens in 10 countries, as of April 2022.",
+    "description": "Indian cloud kitchen company",
+    "page_url": "https://en.wikipedia.org/wiki/Rebel_Foods",
+    "retrieved_at": "2026-12-06T05:39:59.831447+00:00"
+  }
+}

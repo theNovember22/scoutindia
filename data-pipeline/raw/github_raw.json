@@ -1,0 +1,167 @@
+{
+  "postman": {
+    "org": "postmanlabs",
+    "name": "Postman Inc.",
+    "description": "An API platform for building and using APIs",
+    "blog": "https://www.postman.com/",
+    "location": "United States of America",
+    "public_repos": 232,
+    "followers": 4355,
+    "html_url": "https://github.com/postmanlabs",
+    "retrieved_at": "2026-12-06T05:39:00.094345+00:00"
+  },
+  "browserstack": {
+    "org": "browserstack",
+    "name": "BrowserStack",
+    "description": "",
+    "blog": "http://www.browserstack.com/",
+    "location": null,
+    "public_repos": 266,
+    "followers": 506,
+    "html_url": "https://github.com/browserstack",
+    "retrieved_at": "2026-12-06T05:39:01.256394+00:00"
+  },
+  "hasura": {
+    "org": "hasura",
+    "name": "Hasura",
+    "description": "Hasura is the universal data access layer for next-gen apps and AI",
+    "blog": "https://hasura.io",
+    "location": "San Francisco, Bangalore",
+    "public_repos": 476,
+    "followers": 970,
+    "html_url": "https://github.com/hasura",
+    "retrieved_at": "2026-12-06T05:39:01.847363+00:00"
+  },
+  "appsmith": {
+    "org": "appsmithorg",
+    "name": "Appsmith",
+    "description": "",
+    "blog": "https://www.appsmith.com",
+    "location": "United States of America",
+    "public_repos": 59,
+    "followers": 795,
+    "html_url": "https://github.com/appsmithorg",
+    "retrieved_at": "2026-12-06T05:39:02.447234+00:00"
+  },
+  "tooljet": {
+    "org": "ToolJet",
+    "name": "ToolJet",
+    "description": "Open-source low-code application development platform for building and deploying business applications.",
+    "blog": "https://tooljet.com",
+    "location": null,
+    "public_repos": 11,
+    "followers": 653,
+    "html_url": "https://github.com/ToolJet",
+    "retrieved_at": "2026-12-06T05:39:03.039427+00:00"
+  },
+  "signoz": {
+    "org": "SigNoz",
+    "name": "SigNoz",
+    "description": "Open source Observability Platform",
+    "blog": "https://signoz.io/",
+    "location": "SF/Bengaluru",
+    "public_repos": 160,
+    "followers": 733,
+    "html_url": "https://github.com/SigNoz",
+    "retrieved_at": "2026-12-06T05:39:03.761474+00:00"
+  },
+  "plane": {
+    "org": "makeplane",
+    "name": "Plane",
+    "description": "Modern project management for all teams",
+    "blog": "https://plane.so",
+    "location": "United States of America",
+    "public_repos": 27,
+    "followers": 1024,
+    "html_url": "https://github.com/makeplane",
+    "retrieved_at": "2026-12-06T05:39:04.400530+00:00"
+  },
+  "chatwoot": {
+    "org": "chatwoot",
+    "name": "Chatwoot",
+    "description": "The modern, AI-powered, open-source, self-hosted customer support platform.",
+    "blog": "www.chatwoot.com",
+    "location": null,
+    "public_repos": 73,
+    "followers": 1410,
+    "html_url": "https://github.com/chatwoot",
+    "retrieved_at": "2026-12-06T05:39:04.994118+00:00"
+  },
+  "frappe": {
+    "org": "frappe",
+    "name": "Frappe",
+    "description": "Software products for teams and individuals",
+    "blog": "https://frappe.io",
+    "location": "India",
+    "public_repos": 244,
+    "followers": 6668,
+    "html_url": "https://github.com/frappe",
+    "retrieved_at": "2026-12-06T05:39:06.398989+00:00"
+  },
+  "hoppscotch": {
+    "org": "hoppscotch",
+    "name": "Hoppscotch",
+    "description": "Open source API development ecosystem.",
+    "blog": "https://hoppscotch.com",
+    "location": null,
+    "public_repos": 18,
+    "followers": 1040,
+    "html_url": "https://github.com/hoppscotch",
+    "retrieved_at": "2026-12-06T05:39:07.026375+00:00"
+  },
+  "testsigma": {
+    "org": "testsigmahq",
+    "name": "Testsigma Technologies Inc",
+    "description": "Testsigma is a quality intelligence platform for AI-first engineering teams.",
+    "blog": "https://testsigma.com",
+    "location": "United States of America",
+    "public_repos": 14,
+    "followers": 117,
+    "html_url": "https://github.com/testsigmahq",
+    "retrieved_at": "2026-12-06T05:39:07.631485+00:00"
+  },
+  "devtron": {
+    "org": "devtron-labs",
+    "name": "Devtron Inc",
+    "description": "Software Delivery Workflow For Kubernetes",
+    "blog": "https://devtron.ai/",
+    "location": "India",
+    "public_repos": 122,
+    "followers": 270,
+    "html_url": "https://github.com/devtron-labs",
+    "retrieved_at": "2026-12-06T05:39:08.242328+00:00"
+  },
+  "sarvam-ai": {
+    "org": "sarvamai",
+    "name": "sarvam.ai",
+    "description": "AI for All",
+    "blog": "https://sarvam.ai",
+    "location": "India",
+    "public_repos": 21,
+    "followers": 899,
+    "html_url": "https://github.com/sarvamai",
+    "retrieved_at": "2026-12-06T05:39:08.995358+00:00"
+  },
+  "yellow-ai": {
+    "org": "yellowmessenger",
+    "name": "Yellow AI",
+    "description": "",
+    "blog": "https://www.yellow.ai",
+    "location": null,
+    "public_repos": 32,
+    "followers": 9,
+    "html_url": "https://github.com/yellowmessenger",
+    "retrieved_at": "2026-12-06T05:39:10.167964+00:00"
+  },
+  "zeta": {
+    "org": "zeta-oss",
+    "name": "Zeta",
+    "description": "Open Source Projects published and maintained by Zeta",
+    "blog": "https://www.zeta.tech/",
+    "location": "United States of America",
+    "public_repos": 11,
+    "followers": 3,
+    "html_url": "https://github.com/zeta-oss",
+    "retrieved_at": "2026-12-06T05:39:56.986504+00:00"
+  }
+}

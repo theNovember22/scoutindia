@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-06T05:40:00.112504+00:00",
+  "total_companies": 144,
+  "total_people": 158,
+  "duplicates_removed": 0,
+  "companies_with_verified_source_pct": 100.0,
+  "people_with_verified_source_pct": 100.0,
+  "people_education_completeness_pct": 89.9,
+  "people_past_companies_completeness_pct": 73.4,
+  "domains_with_valid_mx_pct": 99.4,
+  "email_status_breakdown": {
+    "likely": 157,
+    "unverified": 1
+  },
+  "mx_provider_breakdown": {
+    "Google Workspace": 124,
+    "Custom/Other": 4,
+    "Microsoft 365": 20,
+    "Enterprise Gateway": 7,
+    "Zoho Mail": 2,
+    "None/Unresolved": 1
+  },
+  "sector_breakdown": {
+    "DevTools": 15,
+    "SaaS": 32,
+    "AI/ML": 21,
+    "Fintech": 27,
+    "Consumer": 20,
+    "Climate": 6,
+    "DeepTech": 7,
+    "HealthTech": 9,
+    "Logistics/Commerce": 7
+  },
+  "stage_breakdown": {
+    "Growth": 42,
+    "Series C": 19,
+    "Series B": 21,
+    "Series A": 28,
+    "Seed": 11,
+    "Bootstrapped": 6,
+    "Public/Unicorn": 8,
+    "Series D": 4,
+    "Series E": 5
+  },
+  "city_breakdown": {
+    "Bengaluru": 81,
+    "Mumbai": 18,
+    "Kochi": 1,
+    "Delhi NCR": 21,
+    "Chennai": 12,
+    "Hyderabad": 6,
+    "Pune": 5
+  }
+}

@@ -7,12 +7,12 @@
 - [x] Commit Phase 0 scaffold
 
 ## Phase 1: Data Pipeline & Seed Database
-- [ ] Define selection criteria rubric for Indian startups (`data-pipeline/RUBRIC.md`)
-- [ ] Build permitted-source data collection & cleaning scripts (`data-pipeline/`)
-- [ ] Build founder email pattern generator + DNS/MX/catch-all/SMTP verification module
-- [ ] Seed SQLite database (`data/startups.db`) with ~70-90 verified Indian startups & founders
-- [ ] Generate data quality report & cost-per-1,000 comparison
-- [ ] Commit Phase 1
+- [x] Define selection criteria rubric for Indian startups (`data-pipeline/RUBRIC.md`)
+- [x] Build permitted-source data collection & cleaning scripts (`data-pipeline/`)
+- [x] Build founder email pattern generator + DNS/MX/catch-all/SMTP verification module
+- [x] Seed SQLite database (`data/startups.db`) with ~70-90 verified Indian startups & founders (144 companies, 158 people)
+- [x] Generate data quality report & cost-per-1,000 comparison
+- [x] Commit Phase 1
 
 ## Phase 2: FastAPI Backend
 - [ ] Set up FastAPI app, Pydantic schemas, SQLite (read-only seed) + Postgres/SQLite user DB
