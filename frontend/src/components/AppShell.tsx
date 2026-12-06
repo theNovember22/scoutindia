@@ -127,14 +127,25 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop Left Sidebar */}
       <aside
         className={`hidden md:flex flex-col justify-between sticky top-0 h-screen p-3 shrink-0 z-30 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          collapsed ? "w-[76px]" : "w-[248px]"
+          collapsed ? "w-[84px]" : "w-[248px]"
         }`}
       >
-        <div className="liquid-glass rounded-3xl h-full flex flex-col justify-between p-3">
+        <div
+          className={`liquid-glass rounded-3xl h-full flex flex-col justify-between ${
+            collapsed ? "p-2.5" : "p-3"
+          }`}
+        >
           <div className="space-y-4">
             {/* Logo + Collapse Chevron */}
-            <div className="flex items-center justify-between gap-2 px-1 pt-1">
-              <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+            <div
+              className={`flex items-center pt-1 ${
+                collapsed ? "flex-col gap-2" : "justify-between gap-2 px-1"
+              }`}
+            >
+              <Link
+                href="/dashboard"
+                className={`flex items-center overflow-hidden ${collapsed ? "justify-center" : "gap-2.5"}`}
+              >
                 <div className="brand-logo-badge w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
                   S
                 </div>
@@ -153,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={toggleCollapsed}
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer shrink-0"
               >
                 {collapsed ? (
                   <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
@@ -179,7 +190,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     id={`sidebar-nav-${id}`}
                     href={href}
                     title={collapsed ? label : undefined}
-                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all duration-150 ${
+                    className={`relative flex items-center rounded-2xl text-xs font-medium transition-all duration-150 ${
+                      collapsed ? "justify-center w-10 h-10 mx-auto px-0" : "gap-3 px-3 py-2.5"
+                    } ${
                       active
                         ? "text-[var(--text)] font-semibold"
                         : "text-[var(--text-muted)] hover:bg-white/50 dark:hover:bg-white/10 hover:text-[var(--text)] hover:shadow-xs"
@@ -206,9 +219,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => authUser.openSignIn()}
-                className="w-full flex items-center gap-2.5 p-2 rounded-2xl hover:bg-[var(--accent-soft)] transition text-left cursor-pointer"
+                className={`w-full flex items-center rounded-2xl hover:bg-[var(--accent-soft)] transition text-left cursor-pointer ${
+                  collapsed ? "justify-center p-1" : "gap-2.5 p-2"
+                }`}
               >
-                <div className="btn-mono-primary w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0">
+                <div className="btn-mono-primary w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0">
                   ?
                 </div>
                 {!collapsed && (
@@ -221,7 +236,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 href="/account"
-                className={`flex items-center gap-2.5 p-2 rounded-2xl hover:bg-[var(--accent-soft)] transition ${
+                className={`flex items-center rounded-2xl hover:bg-[var(--accent-soft)] transition ${
+                  collapsed ? "justify-center p-1" : "gap-2.5 p-2"
+                } ${
                   pathname === "/account" ? "bg-[var(--accent-soft)]" : ""
                 }`}
               >
@@ -230,10 +247,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <img
                     src={authUser.imageUrl}
                     alt={displayName}
-                    className="w-7 h-7 rounded-full object-cover shrink-0 grayscale"
+                    className="w-8 h-8 rounded-full object-cover shrink-0 grayscale"
                   />
                 ) : (
-                  <div className="btn-mono-primary w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0">
+                  <div className="btn-mono-primary w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0">
                     {displayName.charAt(0).toUpperCase()}
                   </div>
                 )}
