@@ -13,19 +13,20 @@ export const SNAPPY_SPRING: Transition = {
   damping: 30,
 };
 
+// Note: avoid keeping CSS `filter` or `transform` on `visible` so `position: fixed`
+// descendants (modals/drawers) are never trapped inside a tall page container.
 export const pageTransitionVariants: Variants = {
-  hidden: { opacity: 0, y: 8, filter: "blur(6px)" },
+  hidden: { opacity: 0, y: 8 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+    transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+    transitionEnd: { transform: "none" },
   },
   exit: {
     opacity: 0,
     y: -4,
-    filter: "blur(4px)",
-    transition: { duration: 0.16, ease: "easeIn" },
+    transition: { duration: 0.14, ease: "easeIn" },
   },
 };
 

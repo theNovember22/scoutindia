@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Building2,
@@ -52,7 +53,7 @@ export function PersonDrawer({ match, onClose, onDraftEmail }: PersonDrawerProps
     (match?.shared_facts || []).map((f) => f.split(": ").slice(1).join(": ").toLowerCase())
   );
 
-  return (
+  const drawer = (
     <AnimatePresence>
       {match && (
         <div className="fixed inset-0 z-50 flex justify-end">
@@ -263,4 +264,7 @@ export function PersonDrawer({ match, onClose, onDraftEmail }: PersonDrawerProps
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(drawer, document.body);
 }
