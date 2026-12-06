@@ -26,21 +26,21 @@
 - [x] Commit Phase 2
 
 ## Phase 3: Next.js Frontend
-- [ ] Scaffold Next.js App Router + TypeScript + Tailwind CSS + Framer Motion + Lucide icons
-- [ ] Build typed API client + Render warm-up ping & loading state
-- [ ] Build Landing page + 1-click "Try with Sample CV" demo mode
-- [ ] Build Onboarding stepper (CV upload / manual form + extracted-facts chip editor)
-- [ ] Build Matches page (score ring, "why relevant" bullets, filters, search, shortlist)
-- [ ] Build Person Profile drawer/page (experience timeline, shared-facts highlighting, sources)
-- [ ] Build Email Composer (side-by-side draft + "facts used", tone/length toggles, Test Mode safeguard, send test to me)
-- [ ] Build Outreach Tracker (Kanban + Table view, status pipeline, notes, stats header)
-- [ ] Commit Phase 3
+- [x] Scaffold Next.js App Router + TypeScript + Tailwind CSS + Framer Motion + Lucide icons
+- [x] Build typed API client + Render warm-up ping & loading state
+- [x] Build Landing page + 1-click "Try with Sample CV" demo mode
+- [x] Build Onboarding stepper (CV upload / manual form + extracted-facts chip editor)
+- [x] Build Matches page (score ring, "why relevant" bullets, filters, search, shortlist)
+- [x] Build Person Profile drawer/page (experience timeline, shared-facts highlighting, sources)
+- [x] Build Email Composer (side-by-side draft + "facts used", tone/length toggles, Test Mode safeguard, send test to me)
+- [x] Build Outreach Tracker (Kanban + Table view, status pipeline, notes, stats header)
+- [x] Commit Phase 3
 
 ## Phase 4: UI Polish Pass
-- [ ] Dark/light theme toggle, refined typography, glassmorphism/gradients
-- [ ] Skeleton loaders, empty states, error states, toast notifications
-- [ ] Responsive mobile layout & keyboard/a11y audit
-- [ ] Commit Phase 4
+- [x] Dark/light theme toggle, refined typography, glassmorphism/gradients
+- [x] Skeleton loaders, empty states, error states, toast notifications
+- [x] Responsive mobile layout & keyboard/a11y audit
+- [x] Commit Phase 4
 
 ## Phase 5: Deployment Config
 - [ ] Add `render.yaml` and `vercel.json`

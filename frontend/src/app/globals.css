@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f1;
+  --border: #e5e4df;
+  --text: #141413;
+  --text-muted: #5c5b57;
+  --accent: #0f766e;
+  --accent-soft: #ccfbf1;
+  --accent-contrast: #ffffff;
+  --warm: #d97706;
+}
+
+.dark {
+  --bg: #0b0c0e;
+  --surface: #131518;
+  --surface-muted: #1b1e23;
+  --border: #262930;
+  --text: #f3f4f6;
+  --text-muted: #9ca3af;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --accent-contrast: #062825;
+  --warm: #fbbf24;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
