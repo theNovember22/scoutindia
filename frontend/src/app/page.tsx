@@ -14,7 +14,6 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 export default function LandingPage() {
   const router = useRouter();
   const { clerkEnabled, authUser: authState, profile, setProfile, health, notify, loadSampleProfile } = useWorkspace();
-
   const [mode, setMode] = useState<"upload" | "manual">("upload");
   const [manualName, setManualName] = useState("");
   const [manualEmail, setManualEmail] = useState("");
