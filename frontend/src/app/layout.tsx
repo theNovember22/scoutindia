@@ -16,7 +16,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ScoutIndia — Precision Founder Outreach for Indian Startups",
+  title: "ScoutIndia",
   description:
     "Match your background with 140+ verified Indian startup founders and craft grounded, zero-hallucination cold emails.",
 };
